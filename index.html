@@ -1,0 +1,422 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <title>별다방 실시간 바코드 스캐너</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f1f5f3;
+      font-family: Arial, sans-serif;
+      color: #222;
+    }
+
+    header {
+      background: #176b45;
+      color: white;
+      padding: 22px 12px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      font-size: 14px;
+    }
+
+    main {
+      max-width: 600px;
+      margin: auto;
+      padding: 15px;
+    }
+
+    .camera-box {
+      position: relative;
+      background: #111;
+      border-radius: 15px;
+      overflow: hidden;
+      min-height: 240px;
+    }
+
+    video {
+      width: 100%;
+      display: block;
+      min-height: 240px;
+      object-fit: contain;
+    }
+
+    .scan-guide {
+      position: absolute;
+      top: 50%;
+      left: 10%;
+      width: 80%;
+      height: 100px;
+      transform: translateY(-50%);
+      border: 2px solid #50ff90;
+      border-radius: 10px;
+      pointer-events: none;
+    }
+
+    .scan-line {
+      position: absolute;
+      top: 50%;
+      width: 100%;
+      height: 2px;
+      background: #ff4444;
+    }
+
+    button {
+      width: 100%;
+      padding: 17px;
+      border: none;
+      border-radius: 10px;
+      margin-top: 10px;
+      font-size: 17px;
+      font-weight: bold;
+      color: white;
+      background: #176b45;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+    }
+
+    .stop {
+      background: #555;
+    }
+
+    .reset {
+      background: #64748b;
+    }
+
+    .card {
+      margin-top: 15px;
+      padding: 18px;
+      border-radius: 12px;
+      background: white;
+      box-shadow: 0 2px 8px #0000000d;
+    }
+
+    .label {
+      color: #777;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    #barcode {
+      color: #176b45;
+      font-size: 25px;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+    }
+
+    #status {
+      margin-top: 12px;
+      font-size: 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .stat {
+      background: #f1f5f3;
+      padding: 14px 4px;
+      border-radius: 8px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 20px;
+      color: #176b45;
+      margin-top: 8px;
+    }
+
+    footer {
+      padding: 20px;
+      text-align: center;
+      color: #888;
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>별다방 SMART SCANNER</h1>
+  <p>실시간 바코드 인식 테스트 V1</p>
+</header>
+
+<main>
+
+  <div class="camera-box">
+    <video id="video"
+           autoplay
+           muted
+           playsinline></video>
+
+    <div class="scan-guide">
+      <div class="scan-line"></div>
+    </div>
+  </div>
+
+  <button id="startBtn" onclick="startScan()">
+    실시간 바코드 스캔 시작
+  </button>
+
+  <button class="stop" onclick="stopScan()">
+    카메라 종료
+  </button>
+
+  <div class="card">
+    <div class="label">인식된 바코드</div>
+    <div id="barcode">대기 중</div>
+    <div id="status">스캔 시작 버튼을 눌러주세요.</div>
+  </div>
+
+  <div class="card">
+    <div class="stats">
+
+      <div class="stat">
+        <div class="label">인식 횟수</div>
+        <strong id="count">0</strong>
+      </div>
+
+      <div class="stat">
+        <div class="label">최근 시간</div>
+        <strong id="lastTime">-</strong>
+      </div>
+
+      <div class="stat">
+        <div class="label">평균 시간</div>
+        <strong id="avgTime">-</strong>
+      </div>
+
+    </div>
+  </div>
+
+  <button class="reset" onclick="resetStats()">
+    테스트 기록 초기화
+  </button>
+
+</main>
+
+<footer>
+  BYEOLDABANG SMART INVENTORY
+  <br>
+  GitHub 실시간 스캐너 테스트
+</footer>
+
+<script>
+
+  let reader = null;
+  let scanning = false;
+  let startTime = 0;
+  let scanCount = 0;
+  let totalTime = 0;
+  let scanRun = 0;
+
+  const video = document.getElementById('video');
+  const status = document.getElementById('status');
+  const startBtn = document.getElementById('startBtn');
+
+  async function startScan() {
+
+    if (scanning) return;
+
+    if (typeof ZXing === 'undefined') {
+      status.textContent =
+        '바코드 인식 라이브러리 로딩 실패';
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      status.textContent =
+        '이 브라우저에서 카메라 API를 사용할 수 없습니다.';
+      return;
+    }
+
+    stopScan(false);
+
+    const currentRun = ++scanRun;
+
+    scanning = true;
+    startBtn.disabled = true;
+    startTime = performance.now();
+
+    document.getElementById('barcode').textContent =
+      '인식 대기 중';
+
+    status.textContent = '카메라 연결 중...';
+
+    try {
+
+      const hints = new Map();
+
+      hints.set(
+        ZXing.DecodeHintType.POSSIBLE_FORMATS,
+        [ZXing.BarcodeFormat.CODE_128]
+      );
+
+      reader = new ZXing.BrowserMultiFormatReader(
+        hints,
+        100
+      );
+
+      const currentReader = reader;
+
+      await currentReader.decodeFromConstraints(
+        {
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        },
+        video,
+        (result, error) => {
+
+          if (!scanning || currentRun !== scanRun) return;
+
+          if (result) {
+            handleResult(result.getText());
+            return;
+          }
+
+          if (video.readyState >= 2) {
+            status.textContent =
+              '바코드를 초록색 영역에 맞춰주세요.';
+          }
+
+        }
+      );
+
+      if (currentRun !== scanRun) {
+        currentReader.reset();
+      }
+
+    } catch (error) {
+
+      if (currentRun !== scanRun) return;
+
+      stopScan(false);
+
+      status.textContent =
+        '카메라 실행 실패\n' +
+        error.name + '\n' +
+        error.message;
+
+    }
+
+  }
+
+  function handleResult(code) {
+
+    if (!scanning) return;
+
+    const elapsed =
+      (performance.now() - startTime) / 1000;
+
+    scanCount++;
+    totalTime += elapsed;
+
+    document.getElementById('barcode').textContent =
+      code;
+
+    document.getElementById('count').textContent =
+      scanCount;
+
+    document.getElementById('lastTime').textContent =
+      elapsed.toFixed(2) + '초';
+
+    document.getElementById('avgTime').textContent =
+      (totalTime / scanCount).toFixed(2) + '초';
+
+    if (navigator.vibrate) {
+      navigator.vibrate(150);
+    }
+
+    stopScan(false);
+
+    status.textContent =
+      '바코드 인식 성공!\n' +
+      '다음 테스트는 스캔 시작 버튼을 눌러주세요.';
+
+  }
+
+  function stopScan(showMessage = true) {
+
+    scanning = false;
+    scanRun++;
+
+    if (reader) {
+      try {
+        reader.reset();
+      } catch (error) {
+        console.log(error);
+      }
+      reader = null;
+    }
+
+    if (video.srcObject) {
+      video.srcObject.getTracks().forEach(
+        track => track.stop()
+      );
+      video.srcObject = null;
+    }
+
+    startBtn.disabled = false;
+
+    if (showMessage) {
+      status.textContent = '카메라가 종료되었습니다.';
+    }
+
+  }
+
+  function resetStats() {
+
+    stopScan(false);
+
+    scanCount = 0;
+    totalTime = 0;
+
+    document.getElementById('count').textContent = '0';
+    document.getElementById('lastTime').textContent = '-';
+    document.getElementById('avgTime').textContent = '-';
+    document.getElementById('barcode').textContent =
+      '대기 중';
+
+    status.textContent = '테스트 기록 초기화 완료';
+
+  }
+
+  window.addEventListener('pagehide', () => {
+    stopScan(false);
+  });
+
+</script>
+
+</body>
+</html>
