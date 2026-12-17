@@ -2,192 +2,254 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1">
-  <title>별다방 실시간 바코드 스캐너</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>별다방 SMART SCANNER V2</title>
 
-  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+<style>
+* {
+  box-sizing: border-box;
+}
 
-    body {
-      margin: 0;
-      background: #f1f5f3;
-      font-family: Arial, sans-serif;
-      color: #222;
-    }
+body {
+  margin: 0;
+  background: #f1f5f3;
+  font-family: Arial, sans-serif;
+  color: #222;
+}
 
-    header {
-      background: #176b45;
-      color: white;
-      padding: 22px 12px;
-      text-align: center;
-    }
+header {
+  background: #176b45;
+  color: white;
+  padding: 22px 10px;
+  text-align: center;
+}
 
-    header h1 {
-      margin: 0;
-      font-size: 24px;
-    }
+header h1 {
+  margin: 0;
+  font-size: 23px;
+}
 
-    header p {
-      margin: 8px 0 0;
-      font-size: 14px;
-    }
+header p {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
 
-    main {
-      max-width: 600px;
-      margin: auto;
-      padding: 15px;
-    }
+main {
+  max-width: 600px;
+  margin: auto;
+  padding: 14px;
+}
 
-    .camera-box {
-      position: relative;
-      background: #111;
-      border-radius: 15px;
-      overflow: hidden;
-      min-height: 240px;
-    }
+.card {
+  background: white;
+  padding: 15px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0000000d;
+}
 
-    video {
-      width: 100%;
-      display: block;
-      min-height: 240px;
-      object-fit: contain;
-    }
+.label {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 8px;
+}
 
-    .scan-guide {
-      position: absolute;
-      top: 50%;
-      left: 10%;
-      width: 80%;
-      height: 100px;
-      transform: translateY(-50%);
-      border: 2px solid #50ff90;
-      border-radius: 10px;
-      pointer-events: none;
-    }
+select {
+  width: 100%;
+  padding: 12px;
+  font-size: 15px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: white;
+}
 
-    .scan-line {
-      position: absolute;
-      top: 50%;
-      width: 100%;
-      height: 2px;
-      background: #ff4444;
-    }
+button {
+  width: 100%;
+  padding: 14px 8px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 9px;
+  background: #176b45;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
 
-    button {
-      width: 100%;
-      padding: 17px;
-      border: none;
-      border-radius: 10px;
-      margin-top: 10px;
-      font-size: 17px;
-      font-weight: bold;
-      color: white;
-      background: #176b45;
-      cursor: pointer;
-    }
+button:disabled {
+  opacity: 0.4;
+}
 
-    button:disabled {
-      opacity: 0.5;
-    }
+.secondary {
+  background: #475569;
+}
 
-    .stop {
-      background: #555;
-    }
+.blue {
+  background: #2563eb;
+}
 
-    .reset {
-      background: #64748b;
-    }
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
 
-    .card {
-      margin-top: 15px;
-      padding: 18px;
-      border-radius: 12px;
-      background: white;
-      box-shadow: 0 2px 8px #0000000d;
-    }
+.camera-box {
+  position: relative;
+  background: #111;
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 240px;
+}
 
-    .label {
-      color: #777;
-      font-size: 13px;
-      margin-bottom: 8px;
-    }
+video {
+  width: 100%;
+  min-height: 240px;
+  display: block;
+  object-fit: contain;
+}
 
-    #barcode {
-      color: #176b45;
-      font-size: 25px;
-      font-weight: bold;
-      overflow-wrap: anywhere;
-    }
+.guide {
+  position: absolute;
+  top: 50%;
+  left: 8%;
+  width: 84%;
+  height: 100px;
+  transform: translateY(-50%);
+  border: 2px solid #50ff90;
+  border-radius: 10px;
+  pointer-events: none;
+}
 
-    #status {
-      margin-top: 12px;
-      font-size: 14px;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
+.line {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  height: 2px;
+  background: #ff4444;
+}
 
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      text-align: center;
-    }
+input[type=range] {
+  width: 100%;
+  accent-color: #176b45;
+}
 
-    .stat {
-      background: #f1f5f3;
-      padding: 14px 4px;
-      border-radius: 8px;
-    }
+#barcode {
+  color: #176b45;
+  font-size: 26px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
 
-    .stat strong {
-      display: block;
-      font-size: 20px;
-      color: #176b45;
-      margin-top: 8px;
-    }
+#status, #cameraInfo {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.6;
+}
 
-    footer {
-      padding: 20px;
-      text-align: center;
-      color: #888;
-      font-size: 12px;
-    }
-  </style>
+#status {
+  margin-top: 10px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.stat {
+  background: #f1f5f3;
+  border-radius: 8px;
+  padding: 12px 4px;
+  font-size: 12px;
+}
+
+.stat strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 19px;
+  color: #176b45;
+}
+
+footer {
+  text-align: center;
+  color: #888;
+  font-size: 12px;
+  padding: 20px;
+}
+</style>
 </head>
 
 <body>
 
 <header>
   <h1>별다방 SMART SCANNER</h1>
-  <p>실시간 바코드 인식 테스트 V1</p>
+  <p>실시간 바코드 인식 테스트 V2</p>
 </header>
 
 <main>
 
-  <div class="camera-box">
-    <video id="video"
-           autoplay
-           muted
-           playsinline></video>
+  <div class="card">
+    <div class="label">카메라 선택</div>
 
-    <div class="scan-guide">
-      <div class="scan-line"></div>
-    </div>
+    <select id="cameraSelect">
+      <option value="">후면 카메라 자동 선택</option>
+    </select>
+
+    <button id="startBtn" onclick="startCamera()">
+      실시간 바코드 스캔 시작
+    </button>
+
+    <button class="secondary" onclick="stopCamera()">
+      카메라 종료
+    </button>
   </div>
 
-  <button id="startBtn" onclick="startScan()">
-    실시간 바코드 스캔 시작
-  </button>
+  <div class="card">
 
-  <button class="stop" onclick="stopScan()">
-    카메라 종료
-  </button>
+    <div class="camera-box">
+      <video id="video" autoplay muted playsinline></video>
+
+      <div class="guide">
+        <div class="line"></div>
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button id="focusBtn"
+              class="blue"
+              onclick="refocus()"
+              disabled>
+        초점 재설정
+      </button>
+
+      <button id="torchBtn"
+              class="blue"
+              onclick="toggleTorch()"
+              disabled>
+        손전등 OFF
+      </button>
+    </div>
+
+    <p>
+      확대 배율 :
+      <strong id="zoomValue">1.0x</strong>
+    </p>
+
+    <input id="zoom"
+           type="range"
+           min="1"
+           max="1"
+           step="0.1"
+           value="1"
+           disabled>
+
+  </div>
 
   <div class="card">
     <div class="label">인식된 바코드</div>
@@ -197,224 +259,743 @@
 
   <div class="card">
     <div class="stats">
-
       <div class="stat">
-        <div class="label">인식 횟수</div>
+        인식 횟수
         <strong id="count">0</strong>
       </div>
-
       <div class="stat">
-        <div class="label">최근 시간</div>
+        최근 시간
         <strong id="lastTime">-</strong>
       </div>
-
       <div class="stat">
-        <div class="label">평균 시간</div>
+        평균 시간
         <strong id="avgTime">-</strong>
       </div>
-
     </div>
+
+    <button class="secondary" onclick="resetStats()">
+      테스트 기록 초기화
+    </button>
   </div>
 
-  <button class="reset" onclick="resetStats()">
-    테스트 기록 초기화
-  </button>
+  <div class="card">
+    <strong>카메라 상세 정보</strong>
+    <div id="cameraInfo">카메라 연결 대기 중</div>
+  </div>
 
 </main>
+
+<canvas id="canvas" hidden></canvas>
 
 <footer>
   BYEOLDABANG SMART INVENTORY
   <br>
-  GitHub 실시간 스캐너 테스트
+  GITHUB SCANNER V2
 </footer>
 
 <script>
 
-  let reader = null;
-  let scanning = false;
-  let startTime = 0;
-  let scanCount = 0;
-  let totalTime = 0;
-  let scanRun = 0;
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
 
-  const video = document.getElementById('video');
-  const status = document.getElementById('status');
-  const startBtn = document.getElementById('startBtn');
+const ctx = canvas.getContext('2d', {
+  willReadFrequently: true
+});
 
-  async function startScan() {
+const cameraSelect =
+  document.getElementById('cameraSelect');
 
-    if (scanning) return;
+const statusBox =
+  document.getElementById('status');
 
-    if (typeof ZXing === 'undefined') {
-      status.textContent =
-        '바코드 인식 라이브러리 로딩 실패';
-      return;
+const cameraInfo =
+  document.getElementById('cameraInfo');
+
+const zoom =
+  document.getElementById('zoom');
+
+const focusBtn =
+  document.getElementById('focusBtn');
+
+const torchBtn =
+  document.getElementById('torchBtn');
+
+const startBtn =
+  document.getElementById('startBtn');
+
+let stream = null;
+let track = null;
+let reader = null;
+let capabilities = {};
+
+let scanning = false;
+let torchOn = false;
+let timer = null;
+let runId = 0;
+
+let scanCount = 0;
+let totalTime = 0;
+let startTime = 0;
+let frameCount = 0;
+
+async function listCameras() {
+
+  try {
+
+    const devices =
+      await navigator.mediaDevices.enumerateDevices();
+
+    const cameras = devices.filter(
+      d => d.kind === 'videoinput'
+    );
+
+    const previous = cameraSelect.value;
+
+    cameraSelect.innerHTML =
+      '<option value="">후면 카메라 자동 선택</option>';
+
+    cameras.forEach((camera, i) => {
+
+      const option = document.createElement('option');
+
+      option.value = camera.deviceId;
+
+      option.textContent =
+        camera.label || '카메라 ' + (i + 1);
+
+      cameraSelect.appendChild(option);
+
+    });
+
+    if ([...cameraSelect.options].some(
+      o => o.value === previous
+    )) {
+      cameraSelect.value = previous;
     }
 
-    if (!navigator.mediaDevices?.getUserMedia) {
-      status.textContent =
-        '이 브라우저에서 카메라 API를 사용할 수 없습니다.';
-      return;
+  } catch (error) {
+    console.log(error);
+  }
+
+}
+
+async function startCamera() {
+
+  stopCamera(false);
+
+  const currentRun = ++runId;
+
+  if (typeof ZXing === 'undefined') {
+    statusBox.textContent =
+      'ZXing 라이브러리 로딩 실패';
+    return;
+  }
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    statusBox.textContent =
+      '카메라 API 사용 불가';
+    return;
+  }
+
+  startBtn.disabled = true;
+
+  statusBox.textContent = '카메라 연결 중...';
+
+  document.getElementById('barcode').textContent =
+    '인식 대기 중';
+
+  try {
+
+    const selected = cameraSelect.value;
+
+    const constraints = {
+      audio: false,
+      video: {
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+        frameRate: { ideal: 30 }
+      }
+    };
+
+    if (selected) {
+
+      constraints.video.deviceId = {
+        exact: selected
+      };
+
+    } else {
+
+      constraints.video.facingMode = {
+        ideal: 'environment'
+      };
+
     }
 
-    stopScan(false);
+    const newStream =
+      await navigator.mediaDevices.getUserMedia(
+        constraints
+      );
 
-    const currentRun = ++scanRun;
+    if (currentRun !== runId) {
+
+      newStream.getTracks().forEach(
+        t => t.stop()
+      );
+
+      return;
+
+    }
+
+    stream = newStream;
+
+    video.srcObject = stream;
+
+    await video.play();
+
+    if (currentRun !== runId) return;
+
+    track = stream.getVideoTracks()[0];
+
+    capabilities = track.getCapabilities
+      ? track.getCapabilities()
+      : {};
+
+    await listCameras();
+
+    if (currentRun !== runId) return;
+
+    await enableAutoFocus();
+
+    if (currentRun !== runId) return;
+
+    setupControls();
+
+    showCameraInfo();
+
+    const hints = new Map();
+
+    hints.set(
+      ZXing.DecodeHintType.POSSIBLE_FORMATS,
+      [ZXing.BarcodeFormat.CODE_128]
+    );
+
+    hints.set(
+      ZXing.DecodeHintType.TRY_HARDER,
+      true
+    );
+
+    reader = new ZXing.MultiFormatReader();
+
+    reader.setHints(hints);
 
     scanning = true;
-    startBtn.disabled = true;
+
+    frameCount = 0;
+
     startTime = performance.now();
 
-    document.getElementById('barcode').textContent =
-      '인식 대기 중';
+    statusBox.textContent =
+      '바코드를 초록색 영역에 맞춰주세요.';
 
-    status.textContent = '카메라 연결 중...';
+    scanFrame();
+
+  } catch (error) {
+
+    if (currentRun !== runId) return;
+
+    stopCamera(false);
+
+    statusBox.textContent =
+      '카메라 실행 실패\n' +
+      error.name + '\n' +
+      error.message;
+
+  }
+
+}
+
+async function enableAutoFocus() {
+
+  if (!track) return;
+
+  const modes = capabilities.focusMode || [];
+
+  try {
+
+    if (modes.includes('continuous')) {
+
+      await track.applyConstraints({
+        advanced: [
+          { focusMode: 'continuous' }
+        ]
+      });
+
+    } else if (modes.includes('single-shot')) {
+
+      await track.applyConstraints({
+        advanced: [
+          { focusMode: 'single-shot' }
+        ]
+      });
+
+    }
+
+  } catch (error) {
+    console.log('초점 설정:', error);
+  }
+
+}
+
+async function refocus() {
+
+  if (!track) return;
+
+  const activeTrack = track;
+
+  const modes = capabilities.focusMode || [];
+
+  try {
+
+    if (modes.includes('single-shot')) {
+
+      await activeTrack.applyConstraints({
+        advanced: [
+          { focusMode: 'single-shot' }
+        ]
+      });
+
+      await new Promise(
+        resolve => setTimeout(resolve, 500)
+      );
+
+    }
+
+    if (track !== activeTrack) return;
+
+    await enableAutoFocus();
+
+    if (track !== activeTrack) return;
+
+    showCameraInfo();
+
+    statusBox.textContent =
+      '초점 설정을 다시 요청했습니다.';
+
+  } catch (error) {
+
+    statusBox.textContent =
+      '초점 재설정 실패: ' + error.message;
+
+  }
+
+}
+
+function setupControls() {
+
+  const modes = capabilities.focusMode || [];
+
+  focusBtn.disabled =
+    !modes.includes('continuous') &&
+    !modes.includes('single-shot');
+
+  torchBtn.disabled = !capabilities.torch;
+
+  torchOn = false;
+
+  torchBtn.textContent = '손전등 OFF';
+
+  if (capabilities.zoom) {
+
+    zoom.disabled = false;
+
+    zoom.min = capabilities.zoom.min;
+    zoom.max = capabilities.zoom.max;
+    zoom.step = capabilities.zoom.step || 0.1;
+
+    zoom.value =
+      track.getSettings().zoom ||
+      capabilities.zoom.min;
+
+    document.getElementById('zoomValue')
+      .textContent =
+        Number(zoom.value).toFixed(1) + 'x';
+
+  } else {
+
+    zoom.disabled = true;
+
+    document.getElementById('zoomValue')
+      .textContent = '지원 안 함';
+
+  }
+
+}
+
+zoom.addEventListener('change', async () => {
+
+  if (!track || !capabilities.zoom) return;
+
+  try {
+
+    await track.applyConstraints({
+      advanced: [
+        { zoom: Number(zoom.value) }
+      ]
+    });
+
+    document.getElementById('zoomValue')
+      .textContent =
+        Number(
+          track.getSettings().zoom || zoom.value
+        ).toFixed(1) + 'x';
+
+    showCameraInfo();
+
+  } catch (error) {
+
+    statusBox.textContent =
+      '확대 설정 실패: ' + error.message;
+
+  }
+
+});
+
+async function toggleTorch() {
+
+  if (!track || !capabilities.torch) return;
+
+  try {
+
+    const requested = !torchOn;
+
+    await track.applyConstraints({
+      advanced: [
+        { torch: requested }
+      ]
+    });
+
+    torchOn =
+      track.getSettings().torch ?? requested;
+
+    torchBtn.textContent =
+      torchOn ? '손전등 ON' : '손전등 OFF';
+
+  } catch (error) {
+
+    statusBox.textContent =
+      '손전등 설정 실패: ' + error.message;
+
+  }
+
+}
+
+function showCameraInfo() {
+
+  if (!track) return;
+
+  const settings = track.getSettings();
+
+  const modes =
+    capabilities.focusMode || [];
+
+  cameraInfo.textContent =
+
+    '카메라: ' + track.label + '\n' +
+
+    '실제 해상도: ' +
+    video.videoWidth + ' × ' +
+    video.videoHeight + '\n' +
+
+    '프레임 속도: ' +
+    (settings.frameRate || '-') + '\n' +
+
+    '카메라 방향: ' +
+    (settings.facingMode || '확인 불가') + '\n' +
+
+    '자동 초점 지원: ' +
+    (modes.length ? modes.join(', ') :
+      '브라우저 제어 미지원') + '\n' +
+
+    '현재 초점 모드: ' +
+    (settings.focusMode || '확인 불가') + '\n' +
+
+    '확대 지원: ' +
+    (capabilities.zoom ? 'YES' : 'NO') + '\n' +
+
+    '손전등 지원: ' +
+    (capabilities.torch ? 'YES' : 'NO') + '\n' +
+
+    '보안 연결: ' +
+    window.isSecureContext;
+
+}
+
+function scanFrame() {
+
+  if (!scanning) return;
+
+  if (video.readyState < 2 ||
+      !video.videoWidth) {
+
+    timer = setTimeout(scanFrame, 150);
+    return;
+
+  }
+
+  try {
+
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+
+    const crop = frameCount % 3 !== 0;
+
+    const sw = crop ? Math.floor(vw * 0.9) : vw;
+    const sh = crop ? Math.floor(vh * 0.5) : vh;
+
+    const sx = Math.floor((vw - sw) / 2);
+    const sy = Math.floor((vh - sh) / 2);
+
+    const scale = Math.min(1, 1600 / sw);
+
+    canvas.width = Math.round(sw * scale);
+    canvas.height = Math.round(sh * scale);
+
+    ctx.drawImage(
+      video,
+      sx, sy, sw, sh,
+      0, 0, canvas.width, canvas.height
+    );
+
+    const image = ctx.getImageData(
+      0, 0, canvas.width, canvas.height
+    );
+
+    const rgba = image.data;
+
+    const gray = new Uint8ClampedArray(
+      canvas.width * canvas.height
+    );
+
+    const mode = frameCount % 4;
+
+    for (let i = 0, j = 0;
+         i < rgba.length;
+         i += 4, j++) {
+
+      let value =
+        rgba[i] * 0.299 +
+        rgba[i + 1] * 0.587 +
+        rgba[i + 2] * 0.114;
+
+      if (mode === 1) {
+
+        value = (value - 128) * 1.6 + 128;
+
+      } else if (mode === 2) {
+
+        value = value < 128 ? 0 : 255;
+
+      } else if (mode === 3) {
+
+        value = (value - 128) * 1.3 + 145;
+
+      }
+
+      gray[j] = Math.max(
+        0, Math.min(255, value)
+      );
+
+    }
+
+    const source =
+      new ZXing.RGBLuminanceSource(
+        gray,
+        canvas.width,
+        canvas.height
+      );
+
+    const bitmap =
+      new ZXing.BinaryBitmap(
+        new ZXing.HybridBinarizer(source)
+      );
+
+    let result = null;
 
     try {
 
-      const hints = new Map();
-
-      hints.set(
-        ZXing.DecodeHintType.POSSIBLE_FORMATS,
-        [ZXing.BarcodeFormat.CODE_128]
-      );
-
-      reader = new ZXing.BrowserMultiFormatReader(
-        hints,
-        100
-      );
-
-      const currentReader = reader;
-
-      await currentReader.decodeFromConstraints(
-        {
-          audio: false,
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          }
-        },
-        video,
-        (result, error) => {
-
-          if (!scanning || currentRun !== scanRun) return;
-
-          if (result) {
-            handleResult(result.getText());
-            return;
-          }
-
-          if (video.readyState >= 2) {
-            status.textContent =
-              '바코드를 초록색 영역에 맞춰주세요.';
-          }
-
-        }
-      );
-
-      if (currentRun !== scanRun) {
-        currentReader.reset();
-      }
+      result = reader.decodeWithState(bitmap);
 
     } catch (error) {
 
-      if (currentRun !== scanRun) return;
+      if (!(error instanceof ZXing.NotFoundException) &&
+          !(error instanceof ZXing.ChecksumException) &&
+          !(error instanceof ZXing.FormatException)) {
 
-      stopScan(false);
+        throw error;
 
-      status.textContent =
-        '카메라 실행 실패\n' +
-        error.name + '\n' +
-        error.message;
+      }
+
+    } finally {
+
+      reader.reset();
 
     }
 
+    if (result) {
+
+      handleResult(result.getText());
+      return;
+
+    }
+
+    frameCount++;
+
+  } catch (error) {
+
+    stopCamera(false);
+
+    statusBox.textContent =
+      '바코드 처리 오류: ' +
+      error.name + '\n' + error.message;
+
+    return;
+
   }
 
-  function handleResult(code) {
+  timer = setTimeout(scanFrame, 120);
 
-    if (!scanning) return;
+}
 
-    const elapsed =
-      (performance.now() - startTime) / 1000;
+function handleResult(code) {
 
-    scanCount++;
-    totalTime += elapsed;
+  if (!scanning) return;
 
-    document.getElementById('barcode').textContent =
-      code;
+  const elapsed =
+    (performance.now() - startTime) / 1000;
 
-    document.getElementById('count').textContent =
-      scanCount;
+  scanCount++;
 
-    document.getElementById('lastTime').textContent =
-      elapsed.toFixed(2) + '초';
+  totalTime += elapsed;
 
-    document.getElementById('avgTime').textContent =
+  document.getElementById('barcode')
+    .textContent = code;
+
+  document.getElementById('count')
+    .textContent = scanCount;
+
+  document.getElementById('lastTime')
+    .textContent = elapsed.toFixed(2) + '초';
+
+  document.getElementById('avgTime')
+    .textContent =
       (totalTime / scanCount).toFixed(2) + '초';
 
-    if (navigator.vibrate) {
-      navigator.vibrate(150);
-    }
+  if (navigator.vibrate) {
 
-    stopScan(false);
-
-    status.textContent =
-      '바코드 인식 성공!\n' +
-      '다음 테스트는 스캔 시작 버튼을 눌러주세요.';
+    navigator.vibrate(150);
 
   }
 
-  function stopScan(showMessage = true) {
+  stopCamera(false);
 
-    scanning = false;
-    scanRun++;
+  statusBox.textContent =
+    '바코드 인식 성공!\n' +
+    '다음 테스트는 스캔 시작 버튼을 눌러주세요.';
 
-    if (reader) {
-      try {
-        reader.reset();
-      } catch (error) {
-        console.log(error);
-      }
-      reader = null;
-    }
+}
 
-    if (video.srcObject) {
-      video.srcObject.getTracks().forEach(
-        track => track.stop()
-      );
-      video.srcObject = null;
-    }
+function stopCamera(showMessage = true) {
 
-    startBtn.disabled = false;
+  scanning = false;
 
-    if (showMessage) {
-      status.textContent = '카메라가 종료되었습니다.';
-    }
+  runId++;
+
+  if (timer) {
+
+    clearTimeout(timer);
+    timer = null;
 
   }
 
-  function resetStats() {
+  if (stream) {
 
-    stopScan(false);
-
-    scanCount = 0;
-    totalTime = 0;
-
-    document.getElementById('count').textContent = '0';
-    document.getElementById('lastTime').textContent = '-';
-    document.getElementById('avgTime').textContent = '-';
-    document.getElementById('barcode').textContent =
-      '대기 중';
-
-    status.textContent = '테스트 기록 초기화 완료';
+    stream.getTracks().forEach(
+      t => t.stop()
+    );
 
   }
 
-  window.addEventListener('pagehide', () => {
-    stopScan(false);
-  });
+  stream = null;
+  track = null;
+  reader = null;
+
+  video.srcObject = null;
+
+  capabilities = {};
+
+  startBtn.disabled = false;
+  focusBtn.disabled = true;
+  torchBtn.disabled = true;
+  zoom.disabled = true;
+
+  torchOn = false;
+
+  torchBtn.textContent = '손전등 OFF';
+
+  if (showMessage) {
+
+    statusBox.textContent =
+      '카메라가 종료되었습니다.';
+
+  }
+
+}
+
+function resetStats() {
+
+  stopCamera(false);
+
+  scanCount = 0;
+  totalTime = 0;
+
+  document.getElementById('count')
+    .textContent = '0';
+
+  document.getElementById('lastTime')
+    .textContent = '-';
+
+  document.getElementById('avgTime')
+    .textContent = '-';
+
+  document.getElementById('barcode')
+    .textContent = '대기 중';
+
+  statusBox.textContent =
+    '테스트 기록 초기화 완료';
+
+}
+
+cameraSelect.addEventListener('change', () => {
+
+  if (stream) {
+
+    startCamera();
+
+  }
+
+});
+
+window.addEventListener('pagehide', () => {
+
+  stopCamera(false);
+
+});
+
+if (navigator.mediaDevices) {
+
+  listCameras();
+
+}
 
 </script>
 
