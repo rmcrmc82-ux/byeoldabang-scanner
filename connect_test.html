@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>별다방 V20 연결 테스트</title>
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 15px;
+    background: #F8F5EF;
+    color: #365747;
+    font-family: Arial, sans-serif;
+  }
+
+  main {
+    max-width: 600px;
+    margin: auto;
+  }
+
+  header {
+    background: #DFEADF;
+    padding: 22px;
+    border-radius: 20px;
+    margin-bottom: 15px;
+  }
+
+  h2 {
+    margin: 0 0 8px;
+  }
+
+  .card {
+    background: white;
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 15px;
+    box-shadow: 0 4px 15px #00000008;
+  }
+
+  button {
+    width: 100%;
+    padding: 15px;
+    margin: 6px 0;
+    border: none;
+    border-radius: 13px;
+    background: #456F56;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: .45;
+  }
+
+  .secondary {
+    background: #EAE6DD;
+    color: #746D5F;
+  }
+
+  .product {
+    background: #F1F5EF;
+    border-radius: 12px;
+    padding: 12px;
+    margin: 8px 0;
+    line-height: 1.7;
+  }
+
+  #status {
+    background: #F3E8D4;
+    padding: 14px;
+    border-radius: 12px;
+    line-height: 1.7;
+  }
+
+  pre {
+    background: #F1F5EF;
+    padding: 14px;
+    border-radius: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+  <h2>☕ 별다방 SMART SCANNER</h2>
+  V20 양방향 통신 테스트
+</header>
+
+<div class="card">
+  <h3>연결 상태</h3>
+  <div id="status">연결 확인 중...</div>
+</div>
+
+<div class="card">
+  <h3>받은 상품 정보</h3>
+  <div id="products">상품 정보 대기 중</div>
+</div>
+
+<div class="card">
+  <h3>가상 스캔 테스트</h3>
+
+  <button id="scanBtn"
+          onclick="simulateScan()"
+          disabled>
+    가상 바코드 스캔
+  </button>
+
+  <pre id="result">스캔 내역 없음</pre>
+
+  <button id="sendBtn"
+          onclick="sendResult()"
+          disabled>
+    스캔 결과 재고관리로 전달
+  </button>
+
+  <button class="secondary"
+          onclick="window.close()">
+    테스트 창 닫기
+  </button>
+</div>
+
+<div class="card">
+  <h3>통신 기록</h3>
+  <pre id="logs">테스트 시작</pre>
+</div>
+
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  const params = new URLSearchParams(
+    location.search
+  );
+
+  const connection =
+    params.get('connection') || '';
+
+  const parentOrigin =
+    params.get('parentOrigin') || '';
+
+  const parentWindow = window.opener;
+
+  let products = [];
+  let items = [];
+  let initialized = false;
+
+  function log(message) {
+    $('logs').textContent +=
+      '\n[' +
+      new Date().toLocaleTimeString() +
+      '] ' + message;
+  }
+
+  function status(message) {
+    $('status').textContent = message;
+  }
+
+  function validOrigin(origin) {
+    try {
+      const url = new URL(origin);
+
+      return url.protocol === 'https:' &&
+        url.origin === origin &&
+        (
+          url.hostname === 'script.google.com' ||
+          url.hostname.endsWith(
+            '.googleusercontent.com'
+          )
+        );
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function send(type, payload = {}) {
+    if (!initialized ||
+        !parentWindow ||
+        parentWindow.closed) {
+
+      status('재고관리 연결 없음');
+      return false;
+    }
+
+    parentWindow.postMessage({
+      ...payload,
+      type: type,
+      connection: connection
+    }, parentOrigin);
+
+    return true;
+  }
+
+  function renderProducts() {
+    $('products').textContent = '';
+
+    products.forEach(p => {
+      const div = document.createElement('div');
+
+      div.className = 'product';
+
+      div.textContent =
+        p.name + ' / ' +
+        p.color + ' / ' +
+        p.size + ' / 재고 ' +
+        p.stock + '개';
+
+      $('products').appendChild(div);
+    });
+  }
+
+  function simulateScan() {
+    if (!products.length) return;
+
+    items = products.map((p, i) => ({
+      barcode: p.barcode,
+      name: p.name,
+      color: p.color,
+      size: p.size,
+      qty: [5, 3, 2][i] || 1
+    }));
+
+    $('result').textContent = items.map(p =>
+      p.name + ' / ' +
+      p.color + ' / ' +
+      p.size + ' : ' +
+      p.qty + '개'
+    ).join('\n');
+
+    $('sendBtn').disabled = false;
+
+    status('가상 스캔 성공');
+    log('가상 상품 스캔 완료');
+  }
+
+  function sendResult() {
+    if (!items.length) return;
+
+    if (send('SCAN_RESULT', {
+      items: items
+    })) {
+      status('스캔 결과 전송 요청 완료');
+      log('재고관리로 결과 전송');
+    }
+  }
+
+  window.addEventListener('message', event => {
+    if (!initialized) return;
+
+    if (event.origin !== parentOrigin) return;
+
+    if (event.source !== parentWindow) return;
+
+    const data = event.data;
+
+    if (!data ||
+        data.connection !== connection) {
+      return;
+    }
+
+    if (data.type === 'TEST_PRODUCTS') {
+
+      if (!Array.isArray(data.products)) {
+        status('잘못된 상품 데이터');
+        return;
+      }
+
+      products = data.products;
+      items = [];
+
+      $('sendBtn').disabled = true;
+      $('result').textContent = '스캔 내역 없음';
+
+      renderProducts();
+
+      $('scanBtn').disabled =
+        products.length === 0;
+
+      status('상품 정보 수신 성공');
+
+      log('상품 ' +
+          products.length +
+          '종 수신 완료');
+
+      send('PRODUCTS_RECEIVED');
+    }
+  });
+
+  function initialize() {
+    if (!parentWindow) {
+      status('재고관리에서 열린 창이 아닙니다.');
+      log('window.opener 없음');
+      return;
+    }
+
+    if (!validOrigin(parentOrigin) ||
+        !/^[0-9a-f-]{36}$/i.test(connection)) {
+
+      status('연결 정보가 올바르지 않습니다.');
+      log('연결 정보 검증 실패');
+      return;
+    }
+
+    initialized = true;
+
+    status('재고관리 연결 요청 중');
+
+    send('SCANNER_READY');
+
+    log('스캐너 준비 완료 메시지 전송');
+  }
+
+  initialize();
+</script>
+
+</body>
+</html>
