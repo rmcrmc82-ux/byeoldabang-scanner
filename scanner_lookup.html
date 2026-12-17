@@ -1,0 +1,2328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+<title>별다방 SMART SCANNER V20</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f1f5f3;
+  font-family: Arial, sans-serif;
+  color: #222;
+}
+
+header {
+  background: #176b45;
+  color: white;
+  padding: 18px 10px;
+  text-align: center;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+header p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+main {
+  max-width: 650px;
+  margin: auto;
+  padding: 12px;
+}
+
+.card {
+  background: white;
+  padding: 13px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0000000d;
+}
+
+.label {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 8px;
+}
+
+select {
+  width: 100%;
+  padding: 12px;
+  font-size: 15px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: white;
+}
+
+button {
+  width: 100%;
+  padding: 14px 8px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 9px;
+  background: #176b45;
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+.secondary {
+  background: #475569;
+}
+
+.blue {
+  background: #2563eb;
+}
+
+.red {
+  background: #b91c1c;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.camera-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.camera-box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 320px;
+  background: #111;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.guide {
+  position: absolute;
+  top: 50%;
+  left: 5%;
+  width: 90%;
+  height: 85px;
+  transform: translateY(-50%);
+  border: 2px solid #50ff90;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.line {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  height: 2px;
+  background: #ff4444;
+}
+
+#triggerBtn {
+  width: 84px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 8px;
+  border-radius: 12px;
+  background: #176b45;
+  font-size: 21px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#triggerBtn small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: 12px;
+}
+
+#triggerBtn.pressed {
+  background: #d97706;
+}
+
+#triggerBtn.success {
+  background: #16a34a;
+}
+
+#cameraState {
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 10px;
+  color: #64748b;
+}
+
+#cameraState.active {
+  color: #176b45;
+}
+
+input[type=range] {
+  width: 100%;
+  accent-color: #176b45;
+}
+
+#barcode {
+  color: #176b45;
+  font-size: 25px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+#status, #cameraInfo {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+#status {
+  margin-top: 8px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.stat {
+  background: #f1f5f3;
+  border-radius: 8px;
+  padding: 12px 4px;
+  font-size: 12px;
+}
+
+.stat strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 20px;
+  color: #176b45;
+}
+
+.setting {
+  margin: 15px 0;
+}
+
+.option {
+  display: block;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 4px;
+  border-bottom: 1px solid #eee;
+}
+
+.history-code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.history-qty {
+  color: #176b45;
+  font-size: 19px;
+  font-weight: bold;
+}
+
+.empty {
+  color: #888;
+  text-align: center;
+  padding: 20px;
+  font-size: 13px;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: bold;
+  padding: 5px 0;
+}
+
+footer {
+  text-align: center;
+  color: #888;
+  font-size: 12px;
+  padding: 20px;
+}
+
+/* =====================================
+   BYEOLDABANG V5 PASTEL DESIGN
+   ===================================== */
+
+:root {
+  --cream: #F8F5EF;
+  --green: #8FB69B;
+  --deep-green: #456F56;
+  --mint: #E0EDE1;
+  --latte: #F3E8D4;
+  --pink: #F1DEDA;
+  --lavender: #E5E6F2;
+  --ink: #365747;
+}
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: "Pretendard", "Noto Sans KR",
+               Arial, sans-serif;
+}
+
+header {
+  background: #DFEADF;
+  color: var(--ink);
+  padding: 23px 15px;
+  border-radius: 0 0 24px 24px;
+}
+
+header h1 {
+  font-size: 23px;
+  letter-spacing: -0.8px;
+}
+
+header h1::before {
+  content: "☕";
+  margin-right: 9px;
+}
+
+header p {
+  color: #627F6A;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+main {
+  max-width: 650px;
+  padding: 12px;
+}
+
+.card {
+  background: #FFFFFF;
+  border: 1px solid #EAECE5;
+  border-radius: 20px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 16px rgba(69, 111, 86, 0.05);
+}
+
+.label {
+  color: #7A8D7E;
+  font-weight: 600;
+}
+
+select {
+  border: 1px solid #DCE6DB;
+  border-radius: 12px;
+  background: #F7F9F5;
+  color: var(--ink);
+  min-height: 46px;
+}
+
+button {
+  border-radius: 13px;
+  min-height: 46px;
+  background: var(--deep-green);
+  font-weight: 700;
+  color: white;
+}
+
+button:active:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.secondary {
+  background: #EAE6DD;
+  color: #746D5F;
+}
+
+.blue {
+  background: #E0EDE1;
+  color: #456F56;
+}
+
+.red {
+  background: #F1DEDA;
+  color: #995B55;
+}
+
+#startBtn {
+  background: var(--deep-green);
+  min-height: 50px;
+}
+
+.camera-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.camera-box {
+  width: 100%;
+  flex: none;
+  height: clamp(240px, 38vh, 360px);
+  background: #202D26;
+  border-radius: 17px;
+  overflow: hidden;
+}
+
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.guide {
+  left: 5%;
+  width: 90%;
+  height: 85px;
+  border: 2px solid #BCE9CA;
+  border-radius: 12px;
+}
+
+.line {
+  background: #FF9A91;
+  height: 2px;
+}
+
+#cameraState {
+  color: #8C9C90;
+  font-size: 12px;
+  letter-spacing: 0.2px;
+}
+
+#cameraState.active {
+  color: #456F56;
+}
+
+#triggerBtn {
+  width: 100%;
+  min-height: 85px;
+  flex-shrink: 0;
+  padding: 14px 8px;
+  background: #8FB69B;
+  color: #203D2B;
+  border-radius: 17px;
+  font-size: 28px;
+  letter-spacing: 5px;
+  box-shadow: 0 4px 0 #70977C;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#triggerBtn small {
+  margin-top: 4px;
+  font-size: 12px;
+  letter-spacing: 0;
+  color: #203D2B;
+  font-weight: 600;
+  white-space: pre-line;
+}
+
+#triggerBtn.pressed {
+  background: #E7C88F;
+  color: #604B29;
+  box-shadow: 0 2px 0 #C6A66F;
+}
+
+#triggerBtn.pressed small {
+  color: #604B29;
+}
+
+#triggerBtn.success {
+  background: #456F56;
+  color: #FFFFFF;
+  box-shadow: 0 2px 0 #365747;
+}
+
+#triggerBtn.success small {
+  color: #FFFFFF;
+}
+
+#triggerBtn:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+#barcode {
+  color: var(--deep-green);
+  font-size: 23px;
+  font-weight: 800;
+  padding: 5px 0;
+}
+
+#status {
+  color: #718477;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.stats {
+  gap: 7px;
+}
+
+.stat {
+  padding: 14px 3px;
+  border-radius: 15px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.stat:nth-child(1) {
+  background: var(--latte);
+  color: #80663D;
+}
+
+.stat:nth-child(1) strong {
+  color: #80663D;
+}
+
+.stat:nth-child(2) {
+  background: var(--mint);
+  color: #52755C;
+}
+
+.stat:nth-child(2) strong {
+  color: #52755C;
+}
+
+.stat:nth-child(3) {
+  background: var(--lavender);
+  color: #666B91;
+}
+
+.stat:nth-child(3) strong {
+  color: #666B91;
+}
+
+.stat strong {
+  font-size: 23px;
+  margin-top: 8px;
+}
+
+.history-row {
+  padding: 13px 10px;
+  margin-top: 7px;
+  background: #F7F9F5;
+  border: none;
+  border-radius: 12px;
+}
+
+.history-code {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.history-qty {
+  background: #E0EDE1;
+  color: var(--deep-green);
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 17px;
+}
+
+.empty {
+  color: #9AA99E;
+}
+
+summary {
+  color: var(--deep-green);
+}
+
+.setting {
+  color: var(--ink);
+}
+
+input[type=range],
+input[type=checkbox] {
+  accent-color: #70977C;
+}
+
+#cameraInfo {
+  background: #F7F9F5;
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 10px;
+  color: #627F6A;
+}
+
+footer {
+  color: #8D9C90;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  padding: 24px 10px;
+}
+
+/* V5 DESIGN END */
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>별다방 SMART SCANNER</h1>
+  <p>상품 조회 전용 실시간 스캐너</p>
+</header>
+
+<main>
+<div class="card"><strong>상품 및 재고 조회</strong><p id="bridgeStatus">재고관리 연결 대기 중</p><select id="operation" hidden><option value="IN">조회</option></select><button id="returnBtn" hidden disabled onclick="returnResults()">결과 다시 전달</button><button class="secondary" onclick="cancelLookup()">조회 취소 및 돌아가기</button></div>
+
+<div class="card">
+
+  <div class="label">카메라 선택</div>
+
+  <select id="cameraSelect">
+    <option value="">후면 카메라 자동 선택</option>
+  </select>
+
+  <button id="startBtn" onclick="startCamera()">
+    실시간 스캔 시작
+  </button>
+
+</div>
+
+<div class="card">
+
+  <div id="cameraState">● 카메라 대기 중</div>
+
+  <div class="camera-row">
+
+    <div class="camera-box">
+
+      <video id="video"
+             autoplay muted playsinline></video>
+
+      <div class="guide">
+        <div class="line"></div>
+      </div>
+
+    </div>
+
+    <button id="triggerBtn" disabled>
+      SCAN
+      <small id="triggerText">
+        누르고 있으면 인식
+      </small>
+    </button>
+
+  </div>
+
+  <div class="buttons">
+
+    <button id="focusBtn"
+            class="blue"
+            onclick="refocus()"
+            disabled>
+      초점 재설정
+    </button>
+
+    <button id="torchBtn"
+            class="blue"
+            onclick="toggleTorch()"
+            disabled>
+      손전등 OFF
+    </button>
+
+  </div>
+
+  <button class="red" onclick="stopCamera()">
+    스캔 종료
+  </button>
+
+</div>
+
+<div class="card">
+
+  <div class="label">인식 바코드</div>
+
+  <div id="barcode">대기 중</div>
+
+  <div id="status">
+    실시간 스캔 시작 버튼을 눌러주세요.
+  </div>
+
+</div>
+
+<div class="card">
+
+  <details>
+
+    <summary>카메라 설정</summary>
+
+    <div class="setting">
+
+      <p>
+        확대 배율 :
+        <strong id="zoomValue">1.0x</strong>
+      </p>
+
+      <input id="zoom"
+             type="range"
+             min="1"
+             max="1"
+             step="0.1"
+             value="1"
+             disabled>
+
+    </div>
+
+    <div class="setting">
+
+      <div class="label">초점 모드</div>
+
+      <select id="focusMode" disabled>
+        <option value="continuous">
+          연속 자동 초점
+        </option>
+      </select>
+
+    </div>
+
+    <div id="manualFocusBox" hidden>
+
+      <p>
+        수동 초점 :
+        <strong id="focusValue">-</strong>
+      </p>
+
+      <input id="focusDistance"
+             type="range"
+             disabled>
+
+    </div>
+
+    <label class="option">
+      <input type="checkbox" id="autoStart">
+      접속 시 카메라 자동 실행
+    </label>
+
+    <label class="option">
+      <input type="checkbox" id="soundEnabled" checked>
+      인식 성공 알림음
+    </label>
+
+    <div class="setting">
+
+      <strong>카메라 상세 정보</strong>
+
+      <div id="cameraInfo">
+        카메라 연결 대기 중
+      </div>
+
+    </div>
+
+    <button class="secondary"
+            onclick="resetSettings()">
+      카메라 저장 설정 초기화
+    </button>
+
+  </details>
+
+</div>
+
+</main>
+
+<canvas id="canvas" hidden></canvas>
+
+<footer>
+  BYEOLDABANG SMART INVENTORY
+  <br>
+  PRODUCT LOOKUP SCANNER V20.2
+</footer>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+const video = $('video');
+const canvas = $('canvas');
+const trigger = $('triggerBtn');
+
+const ctx = canvas.getContext('2d', {
+  willReadFrequently: true
+});
+
+// V3에서 정상 인식된 카메라 설정 유지
+
+const STORAGE_KEY = 'byeoldabang_scanner_v3';
+
+let saved = {};
+
+try {
+
+  saved = JSON.parse(
+    localStorage.getItem(STORAGE_KEY) || '{}'
+  ) || {};
+
+} catch (error) {
+
+  saved = {};
+
+}
+
+let stream = null;
+let track = null;
+let reader = null;
+let nativeDetector = null;
+let capabilities = {};
+
+let cameraReady = false;
+let cameraRun = 0;
+
+let triggerHeld = false;
+let triggerLocked = false;
+let triggerRun = 0;
+let activePointer = null;
+
+let timer = null;
+let frameCount = 0;
+let startTime = 0;
+
+let torchOn = false;
+let audioContext = null;
+let wakeLock = null;
+let wakePending = false;
+
+let history = [];
+const params = new URLSearchParams(location.search);
+const connection = params.get('connection') || '';
+const parentOrigin = params.get('parentOrigin') || '';
+const parentWindow = window.opener;
+let catalogReady = false;
+let rejected = '';
+let resultCode = '';
+function validOrigin(origin) {
+  try { const u = new URL(origin); return u.protocol === 'https:' && u.origin === origin && (u.hostname === 'script.google.com' || u.hostname.endsWith('.googleusercontent.com')); } catch(e) { return false; }
+}
+const bridgeValid = !!parentWindow && validOrigin(parentOrigin) && /^[0-9a-f-]{36}$/i.test(connection);
+function sendBridge(type, payload = {}) {
+  if (!bridgeValid || parentWindow.closed) return false;
+  parentWindow.postMessage({...payload,type,connection},parentOrigin); return true;
+}
+window.addEventListener('message', event => {
+  if (!bridgeValid || event.source !== parentWindow || event.origin !== parentOrigin) return;
+  const d = event.data;
+  if (!d || d.connection !== connection) return;
+  if (d.type === 'LOOKUP_INIT' && !catalogReady) {
+    catalogReady = true; $('startBtn').disabled = false;
+    $('bridgeStatus').textContent = '조회 연결 완료';
+    if (saved.autoStart === true && !document.hidden) startCamera();
+  }
+});
+function returnResults() {
+  if (!resultCode) return;
+  $('bridgeStatus').textContent = sendBridge('LOOKUP_RESULT',{barcode:resultCode}) ? '결과 전송 완료 · 재고관리 화면을 확인하세요.' : '연결 종료 · 재고관리에서 다시 실행하세요.';
+}
+function cancelLookup() { stopCamera(false); sendBridge('LOOKUP_CANCEL'); window.close(); }
+
+$('autoStart').checked =
+  saved.autoStart === true;
+
+$('soundEnabled').checked =
+  saved.sound !== false;
+
+function saveSettings() {
+
+  try {
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(saved)
+    );
+
+  } catch (error) {}
+
+}
+
+$('autoStart').addEventListener('change', () => {
+
+  saved.autoStart = $('autoStart').checked;
+
+  saveSettings();
+
+});
+
+$('soundEnabled').addEventListener('change', () => {
+
+  saved.sound = $('soundEnabled').checked;
+
+  saveSettings();
+
+});
+
+async function prepareSound() {
+
+  if (!$('soundEnabled').checked) return;
+
+  try {
+
+    const AudioClass =
+      window.AudioContext ||
+      window.webkitAudioContext;
+
+    if (!AudioClass) return;
+
+    if (!audioContext) {
+
+      audioContext = new AudioClass();
+
+    }
+
+    if (audioContext.state === 'suspended') {
+
+      await audioContext.resume();
+
+    }
+
+  } catch (error) {}
+
+}
+
+function beep() {
+
+  if (!$('soundEnabled').checked ||
+      !audioContext ||
+      audioContext.state !== 'running') return;
+
+  try {
+
+    const oscillator =
+      audioContext.createOscillator();
+
+    const gain =
+      audioContext.createGain();
+
+    oscillator.type = 'sine';
+
+    oscillator.frequency.value = 1400;
+
+    gain.gain.setValueAtTime(
+      0.12,
+      audioContext.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,
+      audioContext.currentTime + 0.15
+    );
+
+    oscillator.connect(gain);
+
+    gain.connect(audioContext.destination);
+
+    oscillator.start();
+
+    oscillator.stop(
+      audioContext.currentTime + 0.16
+    );
+
+  } catch (error) {}
+
+}
+
+async function requestWakeLock() {
+
+  if (!cameraReady ||
+      document.hidden ||
+      !('wakeLock' in navigator) ||
+      wakeLock ||
+      wakePending) return;
+
+  wakePending = true;
+
+  const currentRun = cameraRun;
+
+  try {
+
+    const lock =
+      await navigator.wakeLock.request('screen');
+
+    if (!cameraReady ||
+        currentRun !== cameraRun ||
+        document.hidden) {
+
+      await lock.release();
+
+      return;
+
+    }
+
+    wakeLock = lock;
+
+    lock.addEventListener('release', () => {
+
+      if (wakeLock === lock) {
+
+        wakeLock = null;
+
+        showCameraInfo();
+
+      }
+
+    });
+
+  } catch (error) {
+
+    console.log('화면 유지:', error);
+
+  } finally {
+
+    wakePending = false;
+
+    showCameraInfo();
+
+  }
+
+}
+
+function releaseWakeLock() {
+
+  if (wakeLock) {
+
+    const lock = wakeLock;
+
+    wakeLock = null;
+
+    lock.release().catch(() => {});
+
+  }
+
+}
+
+async function listCameras() {
+
+  try {
+
+    const devices =
+      await navigator.mediaDevices.enumerateDevices();
+
+    const cameras = devices.filter(
+      d => d.kind === 'videoinput'
+    );
+
+    const previous = $('cameraSelect').value;
+
+    $('cameraSelect').innerHTML =
+      '<option value="">후면 카메라 자동 선택</option>';
+
+    cameras.forEach((camera, i) => {
+
+      const option =
+        document.createElement('option');
+
+      option.value = camera.deviceId;
+
+      option.textContent =
+        camera.label || '카메라 ' + (i + 1);
+
+      $('cameraSelect').appendChild(option);
+
+    });
+
+    const preferred =
+
+      cameras.find(
+        c => c.deviceId &&
+             c.deviceId === previous
+      ) ||
+
+      cameras.find(
+        c => c.deviceId &&
+             c.deviceId === saved.cameraId
+      ) ||
+
+      cameras.find(
+        c => saved.cameraLabel &&
+             c.label === saved.cameraLabel
+      ) ||
+
+      cameras.find(
+        c => /camera\s*0.*facing\s*back/i.test(c.label)
+      );
+
+    if (preferred) {
+
+      $('cameraSelect').value =
+        preferred.deviceId;
+
+    }
+
+  } catch (error) {}
+
+}
+
+async function startCamera() {
+  if (resultCode) return;
+  if (!catalogReady) { $('bridgeStatus').textContent = '상품 연결 후 시작하세요.'; return; }
+
+  const selected =
+    $('cameraSelect').value ||
+    saved.cameraId ||
+    '';
+
+  stopCamera(false);
+
+  const currentRun = ++cameraRun;
+
+  if (typeof ZXing === 'undefined') {
+
+    $('status').textContent =
+      'ZXing 라이브러리 로딩 실패';
+
+    return;
+
+  }
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+
+    $('status').textContent =
+      '카메라 API 사용 불가';
+
+    return;
+
+  }
+
+  $('startBtn').disabled = true;
+
+  $('status').textContent =
+    '카메라 연결 중...';
+
+  prepareSound();
+
+  try {
+
+    const constraints = {
+
+      audio: false,
+
+      video: {
+
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+        frameRate: { ideal: 30 }
+
+      }
+
+    };
+
+    if (selected) {
+
+      constraints.video.deviceId = {
+        exact: selected
+      };
+
+    } else {
+
+      constraints.video.facingMode = {
+        ideal: 'environment'
+      };
+
+    }
+
+    let newStream;
+
+    try {
+
+      newStream =
+        await navigator.mediaDevices.getUserMedia(
+          constraints
+        );
+
+    } catch (error) {
+
+      if (!selected ||
+          !['OverconstrainedError',
+            'NotFoundError'].includes(error.name)) {
+
+        throw error;
+
+      }
+
+      if (currentRun !== cameraRun) return;
+
+      delete constraints.video.deviceId;
+
+      constraints.video.facingMode = {
+        ideal: 'environment'
+      };
+
+      newStream =
+        await navigator.mediaDevices.getUserMedia(
+          constraints
+        );
+
+    }
+
+    if (currentRun !== cameraRun) {
+
+      newStream.getTracks().forEach(t => t.stop());
+
+      return;
+
+    }
+
+    stream = newStream;
+
+    video.srcObject = stream;
+
+    await video.play();
+
+    if (currentRun !== cameraRun) return;
+
+    track = stream.getVideoTracks()[0];
+
+    const activeTrack = track;
+
+    activeTrack.addEventListener('ended', () => {
+
+      if (track === activeTrack) {
+
+        stopCamera(false);
+
+        $('status').textContent =
+          '카메라 연결이 종료되었습니다.';
+
+      }
+
+    });
+
+    capabilities = track.getCapabilities
+      ? track.getCapabilities()
+      : {};
+
+    await listCameras();
+
+    if (currentRun !== cameraRun) return;
+
+    const activeId =
+      track.getSettings().deviceId;
+
+    if ([...$('cameraSelect').options].some(
+      o => o.value === activeId
+    )) {
+
+      $('cameraSelect').value = activeId;
+
+    }
+
+    await enableAutoFocus();
+
+    if (currentRun !== cameraRun) return;
+
+    await restoreZoom();
+
+    if (currentRun !== cameraRun) return;
+
+    setupControls();
+
+    const hints = new Map();
+
+    hints.set(
+      ZXing.DecodeHintType.POSSIBLE_FORMATS,
+      [ZXing.BarcodeFormat.CODE_128]
+    );
+
+    hints.set(
+      ZXing.DecodeHintType.TRY_HARDER,
+      true
+    );
+
+    reader = new ZXing.MultiFormatReader();
+
+    reader.setHints(hints);
+
+    nativeDetector = null;
+
+    try {
+
+      if ('BarcodeDetector' in window) {
+
+        const formats =
+          await BarcodeDetector.getSupportedFormats();
+
+        if (currentRun !== cameraRun) return;
+
+        if (formats.includes('code_128')) {
+
+          nativeDetector = new BarcodeDetector({
+            formats: ['code_128']
+          });
+
+        }
+
+      }
+
+    } catch (error) {
+
+      if (currentRun !== cameraRun) return;
+
+      nativeDetector = null;
+
+    }
+
+    if (currentRun !== cameraRun) return;
+
+    cameraReady = true;
+
+    trigger.disabled = false;
+
+    $('cameraState').textContent =
+      '● 카메라 작동 중';
+
+    $('cameraState').classList.add('active');
+
+    $('status').textContent =
+      'SCAN 버튼을 누르고 있으면 인식합니다.';
+
+    $('triggerText').textContent =
+      '누르고 있으면 인식';
+
+    showCameraInfo();
+
+    requestWakeLock();
+
+  } catch (error) {
+
+    if (currentRun !== cameraRun) return;
+
+    stopCamera(false);
+
+    $('status').textContent =
+      '카메라 실행 실패\n' +
+      error.name + '\n' +
+      error.message;
+
+  }
+
+}
+
+function beginTrigger() {
+
+  if (!cameraReady ||
+      triggerHeld ||
+      triggerLocked) return;
+
+  rejected = '';
+  triggerHeld = true;
+
+  triggerLocked = false;
+
+  const currentTrigger = ++triggerRun;
+
+  frameCount = 0;
+
+  startTime = performance.now();
+
+  trigger.classList.remove('success');
+
+  trigger.classList.add('pressed');
+
+  $('triggerText').textContent =
+    '인식 중...';
+
+  $('status').textContent =
+    '바코드를 인식하고 있습니다.';
+
+  prepareSound();
+
+  scanFrame(cameraRun, currentTrigger);
+
+}
+
+function releaseTrigger() {
+
+  const wasHeld = triggerHeld;
+
+  const wasSuccess = triggerLocked;
+
+  triggerHeld = false;
+
+  triggerLocked = false;
+
+  triggerRun++;
+
+  if (timer !== null) {
+
+    clearTimeout(timer);
+
+    timer = null;
+
+  }
+
+  trigger.classList.remove(
+    'pressed', 'success'
+  );
+
+  $('triggerText').textContent =
+    '누르고 있으면 인식';
+
+  const pointer = activePointer;
+
+  activePointer = null;
+
+  if (pointer !== null) {
+
+    try {
+
+      if (trigger.hasPointerCapture(pointer)) {
+
+        trigger.releasePointerCapture(pointer);
+
+      }
+
+    } catch (error) {}
+
+  }
+
+  if (cameraReady && wasHeld) {
+
+    $('status').textContent = wasSuccess
+      ? (rejected || '인식 완료 · 다음 상품 스캔 준비')
+      : '인식 대기 · SCAN 버튼을 눌러주세요.';
+
+  }
+
+}
+
+trigger.addEventListener('pointerdown', event => {
+
+  event.preventDefault();
+
+  if (!cameraReady ||
+      activePointer !== null ||
+      event.button !== 0) return;
+
+  activePointer = event.pointerId;
+
+  try {
+
+    trigger.setPointerCapture(
+      event.pointerId
+    );
+
+  } catch (error) {}
+
+  beginTrigger();
+
+});
+
+function handlePointerEnd(event) {
+
+  if (event.pointerId !== activePointer) return;
+
+  releaseTrigger();
+
+}
+
+window.addEventListener(
+  'pointerup',
+  handlePointerEnd
+);
+
+window.addEventListener(
+  'pointercancel',
+  handlePointerEnd
+);
+
+trigger.addEventListener(
+  'lostpointercapture',
+  handlePointerEnd
+);
+
+trigger.addEventListener('contextmenu', event => {
+
+  event.preventDefault();
+
+});
+
+trigger.addEventListener('keydown', event => {
+
+  if (event.key !== ' ' &&
+      event.key !== 'Enter') return;
+
+  event.preventDefault();
+
+  if (!event.repeat &&
+      activePointer === null) {
+
+    beginTrigger();
+
+  }
+
+});
+
+window.addEventListener('keyup', event => {
+
+  if (event.key === ' ' ||
+      event.key === 'Enter') {
+
+    if (activePointer === null &&
+        triggerHeld) {
+
+      releaseTrigger();
+
+    }
+
+  }
+
+});
+
+window.addEventListener('blur', releaseTrigger);
+
+function validScan(currentCamera, currentTrigger) {
+
+  return cameraReady &&
+         triggerHeld &&
+         !triggerLocked &&
+         currentCamera === cameraRun &&
+         currentTrigger === triggerRun;
+
+}
+
+async function scanFrame(
+  currentCamera,
+  currentTrigger
+) {
+
+  if (!validScan(
+    currentCamera,
+    currentTrigger
+  )) return;
+
+  if (video.readyState < 2 ||
+      !video.videoWidth) {
+
+    timer = setTimeout(() => {
+
+      scanFrame(
+        currentCamera,
+        currentTrigger
+      );
+
+    }, 80);
+
+    return;
+
+  }
+
+  try {
+
+    const vw = video.videoWidth;
+
+    const vh = video.videoHeight;
+
+    const full = frameCount % 5 === 4;
+
+    const sw = full
+      ? vw
+      : Math.floor(vw * 0.95);
+
+    const sh = full
+      ? vh
+      : Math.floor(vh * 0.40);
+
+    const sx = Math.floor((vw - sw) / 2);
+
+    const sy = Math.floor((vh - sh) / 2);
+
+    const scale = Math.min(1, 1600 / sw);
+
+    canvas.width = Math.round(sw * scale);
+
+    canvas.height = Math.round(sh * scale);
+
+    ctx.drawImage(
+
+      video,
+
+      sx, sy, sw, sh,
+
+      0, 0, canvas.width, canvas.height
+
+    );
+
+    if (nativeDetector &&
+        frameCount % 2 === 0) {
+
+      try {
+
+        const results =
+          await nativeDetector.detect(canvas);
+
+        if (!validScan(
+          currentCamera,
+          currentTrigger
+        )) return;
+
+        if (results.length &&
+            results[0].rawValue) {
+
+          handleResult(
+            results[0].rawValue,
+            currentCamera,
+            currentTrigger
+          );
+
+          return;
+
+        }
+
+      } catch (error) {
+
+        if (!validScan(
+          currentCamera,
+          currentTrigger
+        )) return;
+
+        nativeDetector = null;
+
+      }
+
+    }
+
+    if (!validScan(
+      currentCamera,
+      currentTrigger
+    )) return;
+
+    const rgba = ctx.getImageData(
+
+      0, 0,
+      canvas.width,
+      canvas.height
+
+    ).data;
+
+    const gray = new Uint8ClampedArray(
+      canvas.width * canvas.height
+    );
+
+    const mode = frameCount % 4;
+
+    for (let i = 0, j = 0;
+         i < rgba.length;
+         i += 4, j++) {
+
+      let value =
+
+        rgba[i] * 0.299 +
+
+        rgba[i + 1] * 0.587 +
+
+        rgba[i + 2] * 0.114;
+
+      if (mode === 1) {
+
+        value = (value - 128) * 1.6 + 128;
+
+      } else if (mode === 2) {
+
+        value = value < 128 ? 0 : 255;
+
+      } else if (mode === 3) {
+
+        value = (value - 128) * 1.3 + 145;
+
+      }
+
+      gray[j] = Math.max(
+        0, Math.min(255, value)
+      );
+
+    }
+
+    const source =
+      new ZXing.RGBLuminanceSource(
+
+        gray,
+        canvas.width,
+        canvas.height
+
+      );
+
+    const bitmap =
+      new ZXing.BinaryBitmap(
+        new ZXing.HybridBinarizer(source)
+      );
+
+    let result = null;
+
+    try {
+
+      result = reader.decodeWithState(bitmap);
+
+    } catch (error) {
+
+      if (!(error instanceof ZXing.NotFoundException) &&
+          !(error instanceof ZXing.ChecksumException) &&
+          !(error instanceof ZXing.FormatException)) {
+
+        throw error;
+
+      }
+
+    } finally {
+
+      if (reader) reader.reset();
+
+    }
+
+    if (result) {
+
+      handleResult(
+        result.getText(),
+        currentCamera,
+        currentTrigger
+      );
+
+      return;
+
+    }
+
+    frameCount++;
+
+  } catch (error) {
+
+    if (!validScan(
+      currentCamera,
+      currentTrigger
+    )) return;
+
+    releaseTrigger();
+
+    $('status').textContent =
+      '바코드 처리 오류: ' +
+      error.name + '\n' +
+      error.message;
+
+    return;
+
+  }
+
+  if (validScan(
+    currentCamera,
+    currentTrigger
+  )) {
+
+    timer = setTimeout(() => {
+
+      scanFrame(
+        currentCamera,
+        currentTrigger
+      );
+
+    }, 80);
+
+  }
+
+}
+
+function handleResult(code,currentCamera,currentTrigger) {
+  if (!validScan(currentCamera,currentTrigger) || resultCode) return;
+  resultCode = String(code).trim();
+  if (!resultCode) return;
+  triggerLocked = true;
+  if (track) { const settings=track.getSettings(); saved.cameraId=settings.deviceId; saved.cameraLabel=track.label; saved.zoom=settings.zoom ?? 1; saveSettings(); }
+  beep(); if (navigator.vibrate) navigator.vibrate(150);
+  $('barcode').textContent = resultCode;
+  stopCamera(false);
+  $('startBtn').disabled = true;
+  $('status').textContent = '인식 성공 · 조회 결과 전달 중';
+  $('returnBtn').hidden = false; $('returnBtn').disabled = false;
+  returnResults();
+}
+function renderHistory() {}
+function undoLast() {}
+function resetHistory() {}
+
+async function applyCameraSettings(settings) {
+
+  if (!track) return false;
+
+  const activeTrack = track;
+
+  try {
+
+    await activeTrack.applyConstraints({
+
+      advanced: [settings]
+
+    });
+
+    return track === activeTrack;
+
+  } catch (error) {
+
+    console.log(error);
+
+    return false;
+
+  }
+
+}
+
+async function enableAutoFocus() {
+
+  const modes = capabilities.focusMode || [];
+
+  if (modes.includes('continuous')) {
+
+    await applyCameraSettings({
+      focusMode: 'continuous'
+    });
+
+  } else if (modes.includes('single-shot')) {
+
+    await applyCameraSettings({
+      focusMode: 'single-shot'
+    });
+
+  }
+
+}
+
+async function refocus() {
+
+  if (!track || triggerHeld) return;
+
+  const activeTrack = track;
+
+  const modes = capabilities.focusMode || [];
+
+  if (modes.includes('single-shot')) {
+
+    await applyCameraSettings({
+      focusMode: 'single-shot'
+    });
+
+    await new Promise(
+      resolve => setTimeout(resolve, 350)
+    );
+
+  }
+
+  if (track !== activeTrack) return;
+
+  await enableAutoFocus();
+
+  if (track !== activeTrack) return;
+
+  $('focusMode').value =
+    track.getSettings().focusMode ||
+    'continuous';
+
+  updateManualFocus();
+
+  showCameraInfo();
+
+  $('status').textContent =
+    '자동 초점을 다시 요청했습니다.';
+
+}
+
+async function restoreZoom() {
+
+  if (!track || !capabilities.zoom) return;
+
+  const sameCamera =
+
+    saved.cameraId ===
+      track.getSettings().deviceId ||
+
+    saved.cameraLabel === track.label;
+
+  if (!sameCamera ||
+      !Number.isFinite(saved.zoom)) return;
+
+  const value = Math.min(
+
+    capabilities.zoom.max,
+
+    Math.max(
+      capabilities.zoom.min,
+      saved.zoom
+    )
+
+  );
+
+  await applyCameraSettings({
+    zoom: value
+  });
+
+}
+
+function setupControls() {
+
+  const modes = capabilities.focusMode || [];
+
+  $('focusBtn').disabled =
+    !modes.includes('continuous') &&
+    !modes.includes('single-shot');
+
+  $('torchBtn').disabled =
+    !capabilities.torch;
+
+  torchOn = false;
+
+  $('torchBtn').textContent =
+    '손전등 OFF';
+
+  $('focusMode').replaceChildren();
+
+  const labels = {
+
+    continuous: '연속 자동 초점',
+
+    'single-shot': '단일 자동 초점',
+
+    manual: '수동 초점'
+
+  };
+
+  modes.forEach(mode => {
+
+    const option =
+      document.createElement('option');
+
+    option.value = mode;
+
+    option.textContent =
+      labels[mode] || mode;
+
+    $('focusMode').appendChild(option);
+
+  });
+
+  $('focusMode').disabled = !modes.length;
+
+  $('focusMode').value =
+    track.getSettings().focusMode ||
+    modes[0] || '';
+
+  if (capabilities.zoom) {
+
+    $('zoom').disabled = false;
+
+    $('zoom').min = capabilities.zoom.min;
+
+    $('zoom').max = capabilities.zoom.max;
+
+    $('zoom').step =
+      capabilities.zoom.step || 0.1;
+
+    $('zoom').value =
+      track.getSettings().zoom ??
+      capabilities.zoom.min;
+
+    $('zoomValue').textContent =
+      Number($('zoom').value)
+        .toFixed(1) + 'x';
+
+  } else {
+
+    $('zoom').disabled = true;
+
+    $('zoomValue').textContent =
+      '지원 안 함';
+
+  }
+
+  updateManualFocus();
+
+}
+
+function updateManualFocus() {
+
+  const range = capabilities.focusDistance;
+
+  const enabled =
+
+    !!track &&
+
+    !!range &&
+
+    $('focusMode').value === 'manual';
+
+  $('manualFocusBox').hidden = !enabled;
+
+  $('focusDistance').disabled = !enabled;
+
+  if (!enabled) return;
+
+  $('focusDistance').min = range.min;
+
+  $('focusDistance').max = range.max;
+
+  $('focusDistance').step =
+    range.step || 0.01;
+
+  $('focusDistance').value =
+    track.getSettings().focusDistance ??
+    range.min;
+
+  $('focusValue').textContent =
+    $('focusDistance').value;
+
+}
+
+$('focusMode').addEventListener(
+  'change', async () => {
+
+    if (!track) return;
+
+    const activeTrack = track;
+
+    await applyCameraSettings({
+
+      focusMode: $('focusMode').value
+
+    });
+
+    if (track !== activeTrack) return;
+
+    $('focusMode').value =
+      track.getSettings().focusMode ||
+      $('focusMode').value;
+
+    updateManualFocus();
+
+    showCameraInfo();
+
+  }
+);
+
+$('focusDistance').addEventListener(
+  'change', async () => {
+
+    if (!track) return;
+
+    const activeTrack = track;
+
+    await applyCameraSettings({
+
+      focusMode: 'manual',
+
+      focusDistance:
+        Number($('focusDistance').value)
+
+    });
+
+    if (track !== activeTrack) return;
+
+    $('focusValue').textContent =
+      track.getSettings().focusDistance ??
+      $('focusDistance').value;
+
+    showCameraInfo();
+
+  }
+);
+
+$('zoom').addEventListener(
+  'change', async () => {
+
+    if (!track ||
+        !capabilities.zoom) return;
+
+    const activeTrack = track;
+
+    await applyCameraSettings({
+
+      zoom: Number($('zoom').value)
+
+    });
+
+    if (track !== activeTrack) return;
+
+    const actualZoom =
+      track.getSettings().zoom ??
+      Number($('zoom').value);
+
+    $('zoomValue').textContent =
+      actualZoom.toFixed(1) + 'x';
+
+    if (
+
+      saved.cameraId ===
+        track.getSettings().deviceId ||
+
+      saved.cameraLabel === track.label
+
+    ) {
+
+      saved.zoom = actualZoom;
+
+      saveSettings();
+
+    }
+
+    showCameraInfo();
+
+  }
+);
+
+async function toggleTorch() {
+
+  if (!track ||
+      !capabilities.torch) return;
+
+  const activeTrack = track;
+
+  const requested = !torchOn;
+
+  const success = await applyCameraSettings({
+
+    torch: requested
+
+  });
+
+  if (!success ||
+      track !== activeTrack) return;
+
+  torchOn =
+    track.getSettings().torch ??
+    requested;
+
+  $('torchBtn').textContent =
+    torchOn
+      ? '손전등 ON'
+      : '손전등 OFF';
+
+}
+
+function showCameraInfo() {
+
+  if (!track) return;
+
+  const settings = track.getSettings();
+
+  const modes = capabilities.focusMode || [];
+
+  $('cameraInfo').textContent =
+
+    '카메라: ' + track.label + '\n' +
+
+    '실제 해상도: ' +
+    video.videoWidth + ' × ' +
+    video.videoHeight + '\n' +
+
+    '프레임 속도: ' +
+    (settings.frameRate || '-') + '\n' +
+
+    '초점 지원: ' +
+    (modes.join(', ') || '미지원') + '\n' +
+
+    '현재 초점 모드: ' +
+    (settings.focusMode || '-') + '\n' +
+
+    '수동 초점: ' +
+    (capabilities.focusDistance
+      ? 'YES' : 'NO') + '\n' +
+
+    '확대 지원: ' +
+    (capabilities.zoom
+      ? 'YES' : 'NO') + '\n' +
+
+    '손전등 지원: ' +
+    (capabilities.torch
+      ? 'YES' : 'NO') + '\n' +
+
+    '인식 엔진: ' +
+    (nativeDetector
+      ? 'Native + ZXing'
+      : 'ZXing') + '\n' +
+
+    '저장된 카메라: ' +
+    (saved.cameraLabel || '아직 없음') + '\n' +
+
+    '화면 꺼짐 방지: ' +
+    (wakeLock
+      ? '작동 중'
+      : '미작동 또는 미지원');
+
+}
+
+function stopCamera(showMessage = true) {
+
+  cameraReady = false;
+
+  cameraRun++;
+
+  releaseTrigger();
+
+  releaseWakeLock();
+
+  if (stream) {
+
+    stream.getTracks().forEach(
+      t => t.stop()
+    );
+
+  }
+
+  stream = null;
+
+  track = null;
+
+  reader = null;
+
+  nativeDetector = null;
+
+  video.srcObject = null;
+
+  capabilities = {};
+
+  $('startBtn').disabled = !catalogReady || !!resultCode;
+
+  trigger.disabled = true;
+
+  $('focusBtn').disabled = true;
+
+  $('torchBtn').disabled = true;
+
+  $('zoom').disabled = true;
+
+  $('focusMode').disabled = true;
+
+  $('focusDistance').disabled = true;
+
+  $('manualFocusBox').hidden = true;
+
+  torchOn = false;
+
+  $('torchBtn').textContent =
+    '손전등 OFF';
+
+  $('cameraState').textContent =
+    '● 카메라 대기 중';
+
+  $('cameraState').classList.remove('active');
+
+  $('cameraInfo').textContent =
+    '카메라 연결 대기 중';
+
+  if (showMessage) {
+
+    $('status').textContent =
+      '카메라 종료 · 스캔 내역은 유지됩니다.';
+
+  }
+
+}
+
+function resetSettings() {
+
+  stopCamera(false);
+
+  saved = {};
+
+  try {
+
+    localStorage.removeItem(STORAGE_KEY);
+
+  } catch (error) {}
+
+  $('cameraSelect').value = '';
+
+  $('autoStart').checked = false;
+
+  $('soundEnabled').checked = true;
+
+  $('status').textContent =
+    '카메라 저장 설정 초기화 완료';
+
+}
+
+$('cameraSelect').addEventListener(
+  'change', () => {
+
+    if (stream) {
+
+      startCamera();
+
+    }
+
+  }
+);
+
+window.addEventListener(
+  'pagehide', () => {
+
+    stopCamera(false);
+
+  }
+);
+
+document.addEventListener(
+  'visibilitychange', () => {
+
+    if (document.hidden) {
+
+      stopCamera(false);
+
+    }
+
+  }
+);
+
+async function initialize() {
+
+  renderHistory();
+
+  if (!navigator.mediaDevices) return;
+
+  await listCameras();
+
+
+
+}
+
+$('startBtn').disabled = true;
+if (bridgeValid) sendBridge('LOOKUP_READY');
+else $('bridgeStatus').textContent = '재고관리 화면에서 열어주세요.';
+initialize();
+
+</script>
+
+</body>
+</html>
