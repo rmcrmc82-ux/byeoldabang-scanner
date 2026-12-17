@@ -594,6 +594,7 @@ footer {
 
 /* V5 DESIGN END */
 
+#barcode.unknown { background:#F1DEDA; color:#995B55; border-radius:12px; padding:14px; white-space:pre-line; }
 </style>
 </head>
 
@@ -767,7 +768,7 @@ footer {
 <footer>
   BYEOLDABANG SMART INVENTORY
   <br>
-  PRODUCT LOOKUP SCANNER V20.2
+  PRODUCT LOOKUP SCANNER V20.5
 </footer>
 
 <script>
@@ -829,6 +830,7 @@ const connection = params.get('connection') || '';
 const parentOrigin = params.get('parentOrigin') || '';
 const parentWindow = window.opener;
 let catalogReady = false;
+let registeredCodes = new Set();
 let rejected = '';
 let resultCode = '';
 function validOrigin(origin) {
@@ -844,6 +846,8 @@ window.addEventListener('message', event => {
   const d = event.data;
   if (!d || d.connection !== connection) return;
   if (d.type === 'LOOKUP_INIT' && !catalogReady) {
+    if (!Array.isArray(d.barcodes) || !d.barcodes.every(x => typeof x === 'string')) { $('bridgeStatus').textContent = '상품 목록 연결 대기 중'; return; }
+    registeredCodes = new Set(d.barcodes);
     catalogReady = true; $('startBtn').disabled = false;
     $('bridgeStatus').textContent = '조회 연결 완료';
     if (saved.autoStart === true && !document.hidden) startCamera();
@@ -918,7 +922,7 @@ async function prepareSound() {
 
 }
 
-function beep() {
+function beep(warning = false) {
 
   if (!$('soundEnabled').checked ||
       !audioContext ||
@@ -934,7 +938,7 @@ function beep() {
 
     oscillator.type = 'sine';
 
-    oscillator.frequency.value = 1400;
+    oscillator.frequency.value = warning ? 350 : 1400;
 
     gain.gain.setValueAtTime(
       0.12,
@@ -1759,9 +1763,20 @@ async function scanFrame(
 
 function handleResult(code,currentCamera,currentTrigger) {
   if (!validScan(currentCamera,currentTrigger) || resultCode) return;
-  resultCode = String(code).trim();
-  if (!resultCode) return;
+  const scanned = String(code).trim();
+  if (!scanned) return;
   triggerLocked = true;
+  if (!registeredCodes.has(scanned)) {
+    rejected = '미등록 바코드 · 다음 상품을 스캔하세요.';
+    $('barcode').classList.add('unknown');
+    $('barcode').textContent = '⚠ 미등록 바코드\n' + scanned;
+    $('status').textContent = rejected;
+    $('triggerText').textContent = '미등록 · 버튼을 놓아주세요';
+    beep(true); if (navigator.vibrate) navigator.vibrate([100,80,100]);
+    return;
+  }
+  $('barcode').classList.remove('unknown');
+  resultCode = scanned;
   if (track) { const settings=track.getSettings(); saved.cameraId=settings.deviceId; saved.cameraLabel=track.label; saved.zoom=settings.zoom ?? 1; saveSettings(); }
   beep(); if (navigator.vibrate) navigator.vibrate(150);
   $('barcode').textContent = resultCode;
