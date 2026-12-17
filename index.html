@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport"
       content="width=device-width, initial-scale=1">
-<title>별다방 SMART SCANNER V4</title>
+<title>별다방 SMART SCANNER V5</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 
@@ -284,6 +284,317 @@ footer {
   padding: 20px;
 }
 
+/* =====================================
+   BYEOLDABANG V5 PASTEL DESIGN
+   ===================================== */
+
+:root {
+  --cream: #F8F5EF;
+  --green: #8FB69B;
+  --deep-green: #456F56;
+  --mint: #E0EDE1;
+  --latte: #F3E8D4;
+  --pink: #F1DEDA;
+  --lavender: #E5E6F2;
+  --ink: #365747;
+}
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: "Pretendard", "Noto Sans KR",
+               Arial, sans-serif;
+}
+
+header {
+  background: #DFEADF;
+  color: var(--ink);
+  padding: 23px 15px;
+  border-radius: 0 0 24px 24px;
+}
+
+header h1 {
+  font-size: 23px;
+  letter-spacing: -0.8px;
+}
+
+header h1::before {
+  content: "☕";
+  margin-right: 9px;
+}
+
+header p {
+  color: #627F6A;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+main {
+  max-width: 650px;
+  padding: 12px;
+}
+
+.card {
+  background: #FFFFFF;
+  border: 1px solid #EAECE5;
+  border-radius: 20px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 16px rgba(69, 111, 86, 0.05);
+}
+
+.label {
+  color: #7A8D7E;
+  font-weight: 600;
+}
+
+select {
+  border: 1px solid #DCE6DB;
+  border-radius: 12px;
+  background: #F7F9F5;
+  color: var(--ink);
+  min-height: 46px;
+}
+
+button {
+  border-radius: 13px;
+  min-height: 46px;
+  background: var(--deep-green);
+  font-weight: 700;
+  color: white;
+}
+
+button:active:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.secondary {
+  background: #EAE6DD;
+  color: #746D5F;
+}
+
+.blue {
+  background: #E0EDE1;
+  color: #456F56;
+}
+
+.red {
+  background: #F1DEDA;
+  color: #995B55;
+}
+
+#startBtn {
+  background: var(--deep-green);
+  min-height: 50px;
+}
+
+.camera-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.camera-box {
+  width: 100%;
+  flex: none;
+  height: clamp(240px, 38vh, 360px);
+  background: #202D26;
+  border-radius: 17px;
+  overflow: hidden;
+}
+
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.guide {
+  left: 5%;
+  width: 90%;
+  height: 85px;
+  border: 2px solid #BCE9CA;
+  border-radius: 12px;
+}
+
+.line {
+  background: #FF9A91;
+  height: 2px;
+}
+
+#cameraState {
+  color: #8C9C90;
+  font-size: 12px;
+  letter-spacing: 0.2px;
+}
+
+#cameraState.active {
+  color: #456F56;
+}
+
+#triggerBtn {
+  width: 100%;
+  min-height: 85px;
+  flex-shrink: 0;
+  padding: 14px 8px;
+  background: #8FB69B;
+  color: #203D2B;
+  border-radius: 17px;
+  font-size: 28px;
+  letter-spacing: 5px;
+  box-shadow: 0 4px 0 #70977C;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#triggerBtn small {
+  margin-top: 4px;
+  font-size: 12px;
+  letter-spacing: 0;
+  color: #203D2B;
+  font-weight: 600;
+  white-space: pre-line;
+}
+
+#triggerBtn.pressed {
+  background: #E7C88F;
+  color: #604B29;
+  box-shadow: 0 2px 0 #C6A66F;
+}
+
+#triggerBtn.pressed small {
+  color: #604B29;
+}
+
+#triggerBtn.success {
+  background: #456F56;
+  color: #FFFFFF;
+  box-shadow: 0 2px 0 #365747;
+}
+
+#triggerBtn.success small {
+  color: #FFFFFF;
+}
+
+#triggerBtn:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+#barcode {
+  color: var(--deep-green);
+  font-size: 23px;
+  font-weight: 800;
+  padding: 5px 0;
+}
+
+#status {
+  color: #718477;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.stats {
+  gap: 7px;
+}
+
+.stat {
+  padding: 14px 3px;
+  border-radius: 15px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.stat:nth-child(1) {
+  background: var(--latte);
+  color: #80663D;
+}
+
+.stat:nth-child(1) strong {
+  color: #80663D;
+}
+
+.stat:nth-child(2) {
+  background: var(--mint);
+  color: #52755C;
+}
+
+.stat:nth-child(2) strong {
+  color: #52755C;
+}
+
+.stat:nth-child(3) {
+  background: var(--lavender);
+  color: #666B91;
+}
+
+.stat:nth-child(3) strong {
+  color: #666B91;
+}
+
+.stat strong {
+  font-size: 23px;
+  margin-top: 8px;
+}
+
+.history-row {
+  padding: 13px 10px;
+  margin-top: 7px;
+  background: #F7F9F5;
+  border: none;
+  border-radius: 12px;
+}
+
+.history-code {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.history-qty {
+  background: #E0EDE1;
+  color: var(--deep-green);
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 17px;
+}
+
+.empty {
+  color: #9AA99E;
+}
+
+summary {
+  color: var(--deep-green);
+}
+
+.setting {
+  color: var(--ink);
+}
+
+input[type=range],
+input[type=checkbox] {
+  accent-color: #70977C;
+}
+
+#cameraInfo {
+  background: #F7F9F5;
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 10px;
+  color: #627F6A;
+}
+
+footer {
+  color: #8D9C90;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  padding: 24px 10px;
+}
+
+/* V5 DESIGN END */
+
 </style>
 </head>
 
@@ -291,7 +602,7 @@ footer {
 
 <header>
   <h1>별다방 SMART SCANNER</h1>
-  <p>트리거 연속 스캔 V4</p>
+  <p>트리거 연속 스캔 V5</p>
 </header>
 
 <main>
@@ -503,7 +814,7 @@ footer {
 <footer>
   BYEOLDABANG SMART INVENTORY
   <br>
-  GITHUB TRIGGER SCANNER V4
+  GITHUB TRIGGER SCANNER V5
 </footer>
 
 <script>
