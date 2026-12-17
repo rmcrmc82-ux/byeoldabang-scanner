@@ -601,11 +601,11 @@ footer {
 
 <header>
   <h1>별다방 SMART SCANNER</h1>
-  <p>상품 연동 스캐너 V20 TEST</p>
+  <p>상품 연동 스캐너 V20.1</p>
 </header>
 
 <main>
-<div class="card"><strong>상품 연결 테스트</strong><p id="bridgeStatus">재고관리 연결 대기 중</p><label>작업 구분 <select id="operation"><option value="IN">입고</option><option value="OUT">출고</option></select></label><button id="returnBtn" disabled onclick="returnResults()">스캔 결과 재고관리로 전달</button></div>
+<div class="card"><strong>상품 정보 연결</strong><p id="bridgeStatus">재고관리 연결 대기 중</p><label>작업 구분 <select id="operation"><option value="IN">입고</option><option value="OUT">출고</option></select></label><button id="returnBtn" disabled onclick="returnResults()">스캔 결과 재고관리로 전달</button></div>
 
 <div class="card">
 
@@ -814,7 +814,7 @@ footer {
 <footer>
   BYEOLDABANG SMART INVENTORY
   <br>
-  GITHUB TRIGGER SCANNER V20 TEST
+  GITHUB TRIGGER SCANNER V20.1
 </footer>
 
 <script>
@@ -875,6 +875,9 @@ const params = new URLSearchParams(location.search);
 const connection = params.get('connection') || '';
 const parentOrigin = params.get('parentOrigin') || '';
 const parentWindow = window.opener;
+const requestedMode = params.get('mode') || '';
+const lockedMode = ['IN','OUT'].includes(requestedMode) ? requestedMode : '';
+if (lockedMode) { $('operation').value = lockedMode; $('operation').disabled = true; }
 let catalog = new Map();
 let catalogReady = false;
 let rejected = '';
@@ -896,13 +899,14 @@ window.addEventListener('message', event => {
   const d = event.data;
   if (!d || d.connection !== connection || d.type !== 'TEST_PRODUCTS' || !Array.isArray(d.products)) return;
   if (history.length || triggerHeld) return;
+  if (lockedMode && d.mode !== lockedMode) { $('bridgeStatus').textContent = '입출고 모드 연결 오류'; return; }
   const next = new Map();
   for (const p of d.products) {
     if (!p || typeof p.barcode !== 'string' || !p.barcode || typeof p.name !== 'string' || !Number.isSafeInteger(p.stock) || p.stock < 0 || next.has(p.barcode)) return;
     next.set(p.barcode, p);
   }
   catalog = next; catalogReady = true;
-  $('bridgeStatus').textContent = '테스트 상품 ' + catalog.size + '종 연결 완료';
+  $('bridgeStatus').textContent = '상품 ' + catalog.size + '종 연결 완료';
   $('startBtn').disabled = false;
   sendBridge('PRODUCTS_RECEIVED');
 });
@@ -914,7 +918,7 @@ function returnResults() {
   const mode = $('operation').value;
   if (mode === 'OUT' && [...counts].some(([code,qty]) => qty > catalog.get(code).stock)) { $('bridgeStatus').textContent = '출고 가능 재고 초과'; return; }
   const items = [...counts].map(([barcode,qty]) => ({...catalog.get(barcode),barcode,qty}));
-  if (!confirm('테스트 결과를 전달할까요? 실제 재고는 변경되지 않습니다.')) return;
+  if (!confirm('스캔 결과를 전달할까요? 재고관리 화면에서 수량 확인 및 최종 확정 후 재고에 반영됩니다.')) return;
   stopCamera(false);
   $('bridgeStatus').textContent = sendBridge('SCAN_RESULT',{items,mode}) ? '결과 전송 요청 완료 · 재고관리 탭에서 확인' : '연결 종료 · 결과 전송 실패';
 }
@@ -1911,7 +1915,7 @@ function handleResult(
 function renderHistory() {
 
   $('returnBtn').disabled = !catalogReady || !history.length;
-  $('operation').disabled = history.length > 0;
+  $('operation').disabled = !!lockedMode || history.length > 0;
   const counts = new Map();
 
   let totalTime = 0;
@@ -2603,7 +2607,7 @@ async function initialize() {
 
 $('startBtn').disabled = true;
 if (bridgeValid) sendBridge('SCANNER_READY');
-else $('bridgeStatus').textContent = '재고관리 테스트 페이지에서 열어주세요.';
+else $('bridgeStatus').textContent = '재고관리 화면에서 열어주세요.';
 initialize();
 
 </script>
