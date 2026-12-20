@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport"
       content="width=device-width, initial-scale=1">
-<title>별다방 SMART SCANNER V20</title>
+<title>별다방 SMART SCANNER V20.2</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 
@@ -212,7 +212,7 @@ input[type=range] {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   text-align: center;
 }
@@ -380,11 +380,6 @@ button:active:not(:disabled) {
 .red {
   background: #F1DEDA;
   color: #995B55;
-}
-
-#startBtn {
-  background: var(--deep-green);
-  min-height: 50px;
 }
 
 .camera-row {
@@ -594,6 +589,90 @@ footer {
 
 /* V5 DESIGN END */
 
+/* V20.2: 모바일 스캔 화면 간소화 */
+header {
+  padding: 14px 12px;
+  border-radius: 0 0 16px 16px;
+}
+header h1 {
+  font-size: 19px;
+}
+header p {
+  margin-top: 3px;
+  letter-spacing: 0.3px;
+}
+main {
+  padding: 8px 10px 14px;
+}
+.card {
+  padding: 11px;
+  margin-bottom: 8px;
+  border-radius: 15px;
+}
+.camera-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.camera-actions button {
+  padding: 8px 3px;
+  font-size: 12px;
+  min-height: 44px;
+}
+#triggerBtn {
+  min-height: 70px;
+  font-size: 24px;
+}
+.stat {
+  padding: 8px 4px;
+}
+.stat strong {
+  font-size: 19px;
+  margin-top: 4px;
+}
+.camera-settings {
+  padding: 7px 13px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+}
+.camera-settings summary {
+  font-size: 13px;
+  padding: 5px 0;
+}
+.camera-settings .setting {
+  margin: 10px 0;
+}
+.camera-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 9px;
+}
+.camera-meta #cameraState {
+  margin-bottom: 0;
+}
+#bridgeStatus {
+  color: #627F6A;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+#barcode {
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+#returnBtn {
+  margin-top: 14px;
+  min-height: 50px;
+}
+#returnStatus {
+  margin-top: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 </style>
 </head>
 
@@ -601,140 +680,22 @@ footer {
 
 <header>
   <h1>별다방 SMART SCANNER</h1>
-  <p>상품 연동 스캐너 V20.1</p>
+  <p>상품 연동 스캐너 V20.2</p>
 </header>
 
 <main>
-<div class="card"><strong>상품 정보 연결</strong><p id="bridgeStatus">재고관리 연결 대기 중</p><label>작업 구분 <select id="operation"><option value="IN">입고</option><option value="OUT">출고</option></select></label><button id="returnBtn" disabled onclick="returnResults()">스캔 결과 재고관리로 전달</button></div>
-
-<div class="card">
-
-  <div class="label">카메라 선택</div>
-
-  <select id="cameraSelect">
-    <option value="">후면 카메라 자동 선택</option>
-  </select>
-
-  <button id="startBtn" onclick="startCamera()">
-    실시간 스캔 시작
-  </button>
-
-</div>
-
-<div class="card">
-
-  <div id="cameraState">● 카메라 대기 중</div>
-
-  <div class="camera-row">
-
-    <div class="camera-box">
-
-      <video id="video"
-             autoplay muted playsinline></video>
-
-      <div class="guide">
-        <div class="line"></div>
-      </div>
-
-    </div>
-
-    <button id="triggerBtn" disabled>
-      SCAN
-      <small id="triggerText">
-        누르고 있으면 인식
-      </small>
-    </button>
-
-  </div>
-
-  <div class="buttons">
-
-    <button id="focusBtn"
-            class="blue"
-            onclick="refocus()"
-            disabled>
-      초점 재설정
-    </button>
-
-    <button id="torchBtn"
-            class="blue"
-            onclick="toggleTorch()"
-            disabled>
-      손전등 OFF
-    </button>
-
-  </div>
-
-  <button class="red" onclick="stopCamera()">
-    스캔 종료
-  </button>
-
-</div>
-
-<div class="card">
-
-  <div class="label">최근 인식 상품</div>
-
-  <div id="barcode">대기 중</div>
-
-  <div id="status">
-    실시간 스캔 시작 버튼을 눌러주세요.
-  </div>
-
-</div>
-
-<div class="card">
-
-  <div class="stats">
-
-    <div class="stat">
-      전체 수량
-      <strong id="totalQty">0</strong>
-    </div>
-
-    <div class="stat">
-      상품 종류
-      <strong id="typeCount">0</strong>
-    </div>
-
-    <div class="stat">
-      평균 인식
-      <strong id="avgTime">-</strong>
-    </div>
-
-  </div>
-
-  <div class="buttons">
-
-    <button class="secondary"
-            onclick="undoLast()">
-      직전 스캔 취소
-    </button>
-
-    <button class="red"
-            onclick="resetHistory()">
-      전체 초기화
-    </button>
-
-  </div>
-
-</div>
-
-<div class="card">
-
-  <strong>스캔 내역</strong>
-
-  <div id="history">
-    <div class="empty">스캔 내역 없음</div>
-  </div>
-
-</div>
-
-<div class="card">
+<div class="card camera-settings">
 
   <details>
 
     <summary>카메라 설정</summary>
+
+    <div class="setting">
+      <div class="label">카메라 선택</div>
+      <select id="cameraSelect">
+        <option value="">후면 카메라 자동 선택</option>
+      </select>
+    </div>
 
     <div class="setting">
 
@@ -807,15 +768,120 @@ footer {
 
 </div>
 
+<div class="card">
+
+  <div class="camera-meta">
+    <div id="cameraState">● 카메라 대기 중</div>
+    <div id="bridgeStatus" role="status">재고관리 연결 대기 중</div>
+  </div>
+
+  <div class="camera-row">
+
+    <div class="camera-box">
+
+      <video id="video"
+             autoplay muted playsinline></video>
+
+      <div class="guide">
+        <div class="line"></div>
+      </div>
+
+    </div>
+
+    <button id="triggerBtn" disabled>
+      SCAN
+      <small id="triggerText">
+        상품 연결 대기 중
+      </small>
+    </button>
+
+  </div>
+
+  <div class="buttons camera-actions">
+
+    <button id="focusBtn"
+            class="blue"
+            onclick="refocus()"
+            disabled>
+      초점 재설정
+    </button>
+
+    <button id="torchBtn"
+            class="blue"
+            onclick="toggleTorch()"
+            disabled>
+      손전등 OFF
+    </button>
+
+    <button class="red" onclick="stopCamera()">
+      스캔 종료
+    </button>
+  </div>
+
+</div>
+
+<div class="card">
+
+  <div class="label">최근 인식 상품</div>
+
+  <div id="barcode">대기 중</div>
+
+  <div id="status">
+    SCAN 버튼을 눌러 카메라를 시작하세요.
+  </div>
+
+</div>
+
+<div class="card">
+
+  <div class="stats">
+
+    <div class="stat">
+      전체 수량
+      <strong id="totalQty">0</strong>
+    </div>
+
+    <div class="stat">
+      상품 종류
+      <strong id="typeCount">0</strong>
+    </div>
+
+  </div>
+
+  <div class="buttons">
+
+    <button class="secondary"
+            onclick="undoLast()">
+      직전 스캔 취소
+    </button>
+
+    <button class="red"
+            onclick="resetHistory()">
+      전체 초기화
+    </button>
+
+  </div>
+
+</div>
+
+<div class="card">
+
+  <strong>스캔 내역</strong>
+
+  <div id="history">
+    <div class="empty">스캔 내역 없음</div>
+  </div>
+  <button id="returnBtn" disabled onclick="returnResults()">스캔결과등록</button>
+  <div id="returnStatus" role="status" hidden></div>
+
+</div>
+
+
 </main>
 
 <canvas id="canvas" hidden></canvas>
 
-<footer>
-  BYEOLDABANG SMART INVENTORY
-  <br>
-  GITHUB TRIGGER SCANNER V20.1
-</footer>
+
 
 <script>
 
@@ -854,6 +920,9 @@ let nativeDetector = null;
 let capabilities = {};
 
 let cameraReady = false;
+let cameraStarting = false;
+let initializationDone = false;
+let autoStartAttempted = false;
 let cameraRun = 0;
 
 let triggerHeld = false;
@@ -877,7 +946,7 @@ const parentOrigin = params.get('parentOrigin') || '';
 const parentWindow = window.opener;
 const requestedMode = params.get('mode') || '';
 const lockedMode = ['IN','OUT'].includes(requestedMode) ? requestedMode : '';
-if (lockedMode) { $('operation').value = lockedMode; $('operation').disabled = true; }
+let operationMode = lockedMode;
 let catalog = new Map();
 let catalogReady = false;
 let rejected = '';
@@ -899,28 +968,45 @@ window.addEventListener('message', event => {
   const d = event.data;
   if (!d || d.connection !== connection || d.type !== 'TEST_PRODUCTS' || !Array.isArray(d.products)) return;
   if (history.length || triggerHeld) return;
-  if (lockedMode && d.mode !== lockedMode) { $('bridgeStatus').textContent = '입출고 모드 연결 오류'; return; }
+  if (!['IN', 'OUT'].includes(d.mode) || (lockedMode && d.mode !== lockedMode)) {
+    $('bridgeStatus').textContent = '입출고 모드 연결 오류';
+    return;
+  }
   const next = new Map();
   for (const p of d.products) {
     if (!p || typeof p.barcode !== 'string' || !p.barcode || typeof p.name !== 'string' || !Number.isSafeInteger(p.stock) || p.stock < 0 || next.has(p.barcode)) return;
     next.set(p.barcode, p);
   }
   catalog = next; catalogReady = true;
+  operationMode = d.mode;
   $('bridgeStatus').textContent = '상품 ' + catalog.size + '종 연결 완료';
-  $('startBtn').disabled = false;
+  updateScanControl();
+  renderHistory();
   sendBridge('PRODUCTS_RECEIVED');
+  maybeAutoStart();
 });
-$('operation').addEventListener('change', renderHistory);
+function showReturnStatus(message) {
+  $('returnStatus').hidden = !message;
+  $('returnStatus').textContent = message || '';
+}
 function returnResults() {
   if (!catalogReady || !history.length || triggerHeld) return;
   const counts = new Map();
   for (const h of history) counts.set(h.code, (counts.get(h.code)||0)+1);
-  const mode = $('operation').value;
-  if (mode === 'OUT' && [...counts].some(([code,qty]) => qty > catalog.get(code).stock)) { $('bridgeStatus').textContent = '출고 가능 재고 초과'; return; }
+  const mode = operationMode;
+  if (!['IN', 'OUT'].includes(mode)) return;
+  if (mode === 'OUT' && [...counts].some(([code,qty]) => qty > catalog.get(code).stock)) { showReturnStatus('출고 가능 재고 초과'); return; }
   const items = [...counts].map(([barcode,qty]) => ({...catalog.get(barcode),barcode,qty}));
   if (!confirm('스캔 결과를 전달할까요? 재고관리 화면에서 수량 확인 및 최종 확정 후 재고에 반영됩니다.')) return;
   stopCamera(false);
-  $('bridgeStatus').textContent = sendBridge('SCAN_RESULT',{items,mode}) ? '결과 전송 요청 완료 · 재고관리 탭에서 확인' : '연결 종료 · 결과 전송 실패';
+  if (sendBridge('SCAN_RESULT', {items, mode})) {
+    showReturnStatus('결과 전송 요청 완료 · 재고관리 화면에서 최종 확정하세요. 자동으로 이동하지 않으면 이전 화면으로 돌아가 확인하세요.');
+    // 브라우저가 허용하는 경우 원래 재고관리 창에 초점을 요청합니다.
+    // 수신 확인 없이 스캐너 창을 강제로 닫지 않습니다.
+    try { parentWindow.focus(); } catch (error) {}
+  } else {
+    showReturnStatus('연결 종료 · 결과 전송 실패');
+  }
 }
 
 
@@ -1160,8 +1246,29 @@ async function listCameras() {
 
 }
 
+function updateScanControl() {
+  trigger.disabled = !catalogReady || cameraStarting;
+  if (!catalogReady) {
+    $('triggerText').textContent = '상품 연결 대기 중';
+  } else if (cameraStarting) {
+    $('triggerText').textContent = '카메라 연결 중...';
+  } else if (!triggerHeld) {
+    $('triggerText').textContent = cameraReady
+      ? '누르고 있으면 인식'
+      : '누르면 카메라 시작';
+  }
+}
+
+function maybeAutoStart() {
+  if (!initializationDone || !catalogReady || autoStartAttempted ||
+      saved.autoStart !== true || document.hidden ||
+      cameraReady || cameraStarting) return;
+  startCamera();
+}
+
 async function startCamera() {
-  if (!catalogReady) { $('bridgeStatus').textContent = '상품 연결 후 시작하세요.'; return; }
+  if (!catalogReady || cameraStarting) return;
+  autoStartAttempted = true;
 
   const selected =
     $('cameraSelect').value ||
@@ -1190,7 +1297,9 @@ async function startCamera() {
 
   }
 
-  $('startBtn').disabled = true;
+  cameraStarting = true;
+  updateScanControl();
+  $('cameraState').textContent = '● 카메라 연결 중';
 
   $('status').textContent =
     '카메라 연결 중...';
@@ -1371,8 +1480,8 @@ async function startCamera() {
     if (currentRun !== cameraRun) return;
 
     cameraReady = true;
-
-    trigger.disabled = false;
+    cameraStarting = false;
+    updateScanControl();
 
     $('cameraState').textContent =
       '● 카메라 작동 중';
@@ -1461,8 +1570,7 @@ function releaseTrigger() {
     'pressed', 'success'
   );
 
-  $('triggerText').textContent =
-    '누르고 있으면 인식';
+  updateScanControl();
 
   const pointer = activePointer;
 
@@ -1496,9 +1604,13 @@ trigger.addEventListener('pointerdown', event => {
 
   event.preventDefault();
 
-  if (!cameraReady ||
+  if (!catalogReady || cameraStarting ||
       activePointer !== null ||
       event.button !== 0) return;
+  if (!cameraReady) {
+    startCamera();
+    return;
+  }
 
   activePointer = event.pointerId;
 
@@ -1550,11 +1662,10 @@ trigger.addEventListener('keydown', event => {
 
   event.preventDefault();
 
-  if (!event.repeat &&
-      activePointer === null) {
-
-    beginTrigger();
-
+  if (!event.repeat && activePointer === null) {
+    if (!catalogReady || cameraStarting) return;
+    if (!cameraReady) startCamera();
+    else beginTrigger();
   }
 
 });
@@ -1850,7 +1961,7 @@ function handleResult(
 
   const product = catalog.get(String(code));
   const count = history.filter(h => h.code === String(code)).length;
-  if (!product || ($('operation').value === 'OUT' && count >= product.stock)) {
+  if (!product || (operationMode === 'OUT' && count >= product.stock)) {
     rejected = !product ? '미등록 바코드: ' + code : '출고 가능 재고 초과: ' + product.name;
     $('barcode').textContent = rejected;
     $('status').textContent = rejected;
@@ -1862,6 +1973,7 @@ function handleResult(
   const elapsed =
     (performance.now() - startTime) / 1000;
 
+  showReturnStatus('');
   history.push({
 
     code: String(code),
@@ -1915,10 +2027,7 @@ function handleResult(
 function renderHistory() {
 
   $('returnBtn').disabled = !catalogReady || !history.length;
-  $('operation').disabled = !!lockedMode || history.length > 0;
   const counts = new Map();
-
-  let totalTime = 0;
 
   history.forEach(item => {
 
@@ -1930,7 +2039,6 @@ function renderHistory() {
 
     );
 
-    totalTime += item.elapsed;
 
   });
 
@@ -1939,12 +2047,6 @@ function renderHistory() {
 
   $('typeCount').textContent =
     counts.size;
-
-  $('avgTime').textContent =
-    history.length
-      ? (totalTime / history.length)
-        .toFixed(2) + '초'
-      : '-';
 
   const container = $('history');
 
@@ -2017,6 +2119,7 @@ function undoLast() {
 
   }
 
+  showReturnStatus('');
   const removed = history.pop();
 
   $('barcode').textContent =
@@ -2049,6 +2152,7 @@ function resetHistory() {
   )) return;
 
   history = [];
+  showReturnStatus('');
 
   $('barcode').textContent = '대기 중';
 
@@ -2469,6 +2573,7 @@ function showCameraInfo() {
 function stopCamera(showMessage = true) {
 
   cameraReady = false;
+  cameraStarting = false;
 
   cameraRun++;
 
@@ -2496,9 +2601,7 @@ function stopCamera(showMessage = true) {
 
   capabilities = {};
 
-  $('startBtn').disabled = false;
-
-  trigger.disabled = true;
+  updateScanControl();
 
   $('focusBtn').disabled = true;
 
@@ -2560,11 +2663,8 @@ function resetSettings() {
 $('cameraSelect').addEventListener(
   'change', () => {
 
-    if (stream) {
-
-      startCamera();
-
-    }
+    if (cameraStarting) stopCamera(false);
+    else if (stream) startCamera();
 
   }
 );
@@ -2596,16 +2696,12 @@ async function initialize() {
   if (!navigator.mediaDevices) return;
 
   await listCameras();
-
-  if (catalogReady && saved.autoStart === true) {
-
-    startCamera();
-
-  }
+  initializationDone = true;
+  maybeAutoStart();
 
 }
 
-$('startBtn').disabled = true;
+updateScanControl();
 if (bridgeValid) sendBridge('SCANNER_READY');
 else $('bridgeStatus').textContent = '재고관리 화면에서 열어주세요.';
 initialize();
