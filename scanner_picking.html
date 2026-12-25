@@ -169,15 +169,37 @@ async function startCamera(){
 function prepareAudio(){
   try{const A=window.AudioContext||window.webkitAudioContext;if(!audio&&A)audio=new A();if(audio&&audio.state==='suspended')audio.resume().catch(()=>{});}catch(e){}
 }
-function feedback(ok){
-  try{if(navigator.vibrate)navigator.vibrate(ok?45:[60,40,60]);}catch(e){}
-  try{if(audio&&audio.state==='running'){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=ok?880:280;g.gain.value=.055;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.085);}}catch(e){}
+// STEP 06-04A: 주문 외 상품에만 별도의 강한 경고음과 긴 진동 적용.
+let warningTone=null;
+function feedback(ok,outsideOrder=false){
+  // 다음 스캔 결과의 소리와 기존 경고음이 겹치지 않도록 종료.
+  if(warningTone){try{warningTone.stop();}catch(e){}warningTone=null;}
+  try{if(navigator.vibrate)navigator.vibrate(ok?45:outsideOrder?[220,90,220,90,320]:[60,40,60]);}catch(e){}
+  try{
+    if(!audio||audio.state!=='running')return;
+    if(!ok&&outsideOrder){
+      const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+      o.type='triangle';g.gain.value=0;o.connect(g);g.connect(audio.destination);
+      // 세 번의 분명한 경고음 (약 0.67초), 기존 대비 높은 출력 게인.
+      [[0,.16,620],[.22,.16,440],[.44,.23,620]].forEach(([delay,duration,hz])=>{
+        const start=t+delay,end=start+duration;
+        o.frequency.setValueAtTime(hz,start);
+        g.gain.setValueAtTime(0,start);
+        g.gain.linearRampToValueAtTime(.18,start+.008);
+        g.gain.setValueAtTime(.18,end-.016);
+        g.gain.linearRampToValueAtTime(0,end);
+      });
+      o.onended=()=>{if(warningTone===o)warningTone=null;try{o.disconnect();g.disconnect();}catch(e){}};
+      warningTone=o;o.start(t);o.stop(t+.68);return;
+    }
+    const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=ok?880:280;g.gain.value=.055;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.085);
+  }catch(e){}
 }
 function activeScan(run,cam){return scanning&&scanRun===run&&cameraRun===cam&&cameraReady&&!blocked();}
 function finishScan(code,run,cam){
   if(!activeScan(run,cam))return;
   stopScan();code=String(code||'').trim();const p=catalog.get(code);
-  if(!p){message('선택한 거래처의 주문상품이 아닙니다. 수량은 반영하지 않았습니다.','error');feedback(false);return;}
+  if(!p){message('선택한 거래처의 주문상품이 아닙니다. 수량은 반영하지 않았습니다.','error');feedback(false,true);return;}
   if(count(code)>=p.orderQty){message(p.name+' · 주문수량 '+num(p.orderQty)+'에 도달했습니다. 추가 스캔 차단.','error');feedback(false);return;}
   if(change(code,count(code)+1,true)){message(p.name+' / '+(p.color||'')+' / '+(p.size||'')+' · 피킹 '+num(count(code))+' / 주문 '+num(p.orderQty),'success');feedback(true);}
 }
