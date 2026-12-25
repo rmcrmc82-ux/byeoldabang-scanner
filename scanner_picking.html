@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>별다방 · 피킹 스캐너</title>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<style>
+:root{--bg:#f3f6f4;--surface:#fff;--green:#294b40;--green2:#397960;--pale:#edf6f0;--ink:#25352e;--muted:#64736c;--line:#dce6df;--danger:#a64037}
+*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif}
+[hidden]{display:none!important}button,input,select{font:inherit}button{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:8px 13px;font-weight:750;touch-action:manipulation}button:disabled,input:disabled,select:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:650px;margin:auto;padding:12px 12px calc(18px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 11px}
+h1{font-size:21px;letter-spacing:-.7px;margin:0;color:var(--green);line-height:1.22}#context{font-size:12px;color:var(--muted);margin:3px 0 0;overflow-wrap:anywhere}
+.panel{border:1px solid var(--line);background:white;border-radius:15px;padding:12px;margin-bottom:10px}
+.preview{position:relative;aspect-ratio:16/10;max-height:330px;background:#172720;border-radius:11px;overflow:hidden;display:grid;place-items:center}
+video{display:block;width:100%;height:100%;object-fit:contain}#cameraPlaceholder{position:absolute;color:#eef5f0;font-size:13px;text-align:center;padding:20px;pointer-events:none}
+.guide{position:absolute;left:7%;right:7%;top:34%;height:32%;border:2px solid #fff7;border-radius:9px;pointer-events:none}.guide:after{content:"";position:absolute;left:4%;right:4%;top:50%;height:1px;background:#f76969}
+.scan-button{width:100%;margin:9px 0 0;min-height:52px;background:var(--green);border-color:var(--green);color:#fff;font-size:19px;letter-spacing:-.3px}
+.camera-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}.camera-actions button{font-size:13px;min-height:40px}
+.status{padding:10px 11px;margin:9px 0 0;background:#eef4ef;color:var(--green);border-radius:10px;font-size:13px;font-weight:650;white-space:pre-wrap;overflow-wrap:anywhere;min-height:40px}
+.status.error{background:#fff1ef;color:var(--danger)}.status.success{background:#e4f4e8;color:#247347}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}.stat{background:var(--pale);border-radius:11px;padding:10px 8px;min-width:0}.stat span{display:block;font-size:11px;color:var(--muted);font-weight:650}.stat strong{display:block;color:var(--green);font-size:21px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-top:4px}
+.list-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 5px}.list-top h2{margin:0;font-size:16px}.list-top button{font-size:12px;min-height:36px;color:var(--danger)}
+.prod{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
+.prod .name{font-size:15px;font-weight:800;overflow-wrap:anywhere}.prod small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.qty{display:flex;align-items:center;gap:4px}.qty button{width:34px;min-height:36px;padding:4px;font-size:19px}.qty input{width:54px;min-height:36px;text-align:center;border-radius:9px;border:1px solid var(--line);padding:4px 2px;font-size:16px;color:var(--green);font-weight:800;appearance:textfield}.qty input::-webkit-inner-spin-button,.qty input::-webkit-outer-spin-button{appearance:none;margin:0}
+.complete{color:#26784b!important}.result{width:100%;min-height:48px;background:var(--green2);color:white;border-color:var(--green2);margin:11px 0 0;font-size:16px}
+details{padding:5px 0;color:var(--muted);font-size:13px}summary{cursor:pointer;font-weight:750;padding:8px 2px}select{width:100%;min-height:42px;background:white;border:1px solid var(--line);border-radius:9px;padding:8px}
+.note{font-size:12px;color:var(--muted);margin:7px 0 0}.empty{font-size:13px;color:var(--muted);padding:18px 5px;text-align:center}
+@media(max-width:350px){.qty button{width:30px}.qty input{width:43px}.stat strong{font-size:19px}.prod{gap:5px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>별다방 피킹 스캐너</h1><p id="context">출고관리 TEST 연결 중...</p></div><button type="button" id="cancel">닫기</button></header>
+<section class="panel">
+  <div class="preview">
+    <video id="video" autoplay muted playsinline></video>
+    <div class="guide" id="guide" hidden></div>
+    <div id="cameraPlaceholder">피킹 대상 연결 후 카메라를 시작하세요.</div>
+  </div>
+  <button class="scan-button" id="scan" type="button" disabled>카메라 시작</button>
+  <div class="camera-actions"><button id="focus" type="button" disabled>초점 재설정</button><button id="torch" type="button" disabled>손전등</button></div>
+  <p class="status" id="status" role="status" aria-live="polite">주문상품을 기다리는 중입니다.</p>
+  <canvas id="canvas" hidden></canvas>
+</section>
+<section class="panel">
+  <div class="summary"><div class="stat"><span>주문수량</span><strong id="total">-</strong></div><div class="stat"><span>피킹수량</span><strong id="picked">-</strong></div><div class="stat"><span>남은 수량</span><strong id="remain">-</strong></div></div>
+  <div class="list-top"><h2>스캔 결과</h2><button id="clear" type="button" disabled>전체 초기화</button></div>
+  <div id="products"><div class="empty">연결된 상품이 없습니다.</div></div>
+  <button class="result" type="button" id="submit" disabled>스캔결과 등록</button>
+  <p class="note">스캔결과 등록은 출고관리 화면의 임시 피킹수량에만 반영됩니다. 재고 차감이나 서버 저장은 하지 않습니다.</p>
+</section>
+<section class="panel"><details><summary>카메라 설정</summary><label for="camera">카메라 선택</label><select id="camera" disabled><option value="">후면 카메라 (자동)</option></select></details></section>
+</main>
+<script>
+'use strict';
+(()=>{
+const $=id=>document.getElementById(id);
+const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
+const params=new URLSearchParams(location.search),connection=params.get('connection')||'',parentOrigin=params.get('parentOrigin')||'',parentWindow=window.opener;
+function validOrigin(origin){
+  try{const u=new URL(origin);return u.protocol==='https:'&&u.origin===origin&&(u.hostname==='script.google.com'||u.hostname.endsWith('.googleusercontent.com'));}catch(e){return false;}
+}
+const bridgeValid=!!parentWindow&&validOrigin(parentOrigin)&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(connection);
+let catalog=new Map(),counts=new Map(),baseline='',initialized=false,connected=bridgeValid,closing=false,awaiting=false,readyTimer=null,ackTimer=null;
+let stream=null,track=null,reader=null,nativeDetector=null,capabilities={},cameraReady=false,cameraStarting=false,cameraRun=0;
+let scanning=false,scanRun=0,scanTimer=null,scanStarted=0,frameCount=0,torchOn=false,audio=null,chosenCamera='';
+const video=$('video'),canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+const num=(x)=>Number(x).toLocaleString('ko-KR')+'개';
+const count=code=>counts.get(code)||0;
+const totalCount=()=>Array.from(catalog.values()).reduce((n,p)=>n+p.orderQty,0);
+const pickedCount=()=>Array.from(counts.values()).reduce((n,q)=>n+q,0);
+const currentSnapshot=()=>JSON.stringify(Array.from(catalog.keys()).map(code=>[code,count(code)]));
+const dirty=()=>initialized&&currentSnapshot()!==baseline;
+const blocked=()=>!initialized||!connected||closing||awaiting;
+function send(type,data={}){
+  if(!bridgeValid||!connected||parentWindow.closed)return false;
+  try{parentWindow.postMessage({...data,type,connection},parentOrigin);return true;}catch(e){return false;}
+}
+function message(text,tone=''){const n=$('status');n.className='status'+(tone?' '+tone:'');n.textContent=text;}
+function sync(){
+  $('scan').disabled=blocked()||cameraStarting;
+  $('scan').textContent=cameraStarting?'카메라 연결 중...':!cameraReady?'카메라 시작':scanning?'인식 중 · 취소':'스캔';
+  $('focus').disabled=blocked()||!cameraReady||scanning;
+  $('torch').disabled=blocked()||!cameraReady||!capabilities.torch||scanning;
+  $('torch').textContent=torchOn?'손전등 끄기':'손전등';
+  $('camera').disabled=blocked()||cameraStarting||scanning;
+  $('clear').disabled=blocked()||scanning||pickedCount()===0;
+  $('submit').disabled=blocked()||scanning||cameraStarting||!dirty();
+  $('products').querySelectorAll('button,input').forEach(n=>n.disabled=blocked()||scanning||cameraStarting||(n.dataset.limit==='1'));
+}
+function render(){
+  $('total').textContent=initialized?num(totalCount()):'-';$('picked').textContent=initialized?num(pickedCount()):'-';$('remain').textContent=initialized?num(totalCount()-pickedCount()):'-';
+  const list=$('products');list.replaceChildren();
+  for(const p of catalog.values()){
+    const q=count(p.barcode),row=node('article','prod'),left=node('div'),right=node('div');
+    left.append(node('div','name',p.name),node('small','',[p.color||'(색상 없음)',p.size||'(사이즈 없음)'].join(' / ')),node('small',q===p.orderQty?'complete':'','주문 '+num(p.orderQty)+(q===p.orderQty?' · 완료':' · 남음 '+num(p.orderQty-q))));
+    const ctl=node('div','qty'),minus=node('button','','−'),input=node('input'),plus=node('button','','+');
+    minus.type='button';minus.setAttribute('aria-label',p.name+' 피킹수량 1개 감소');minus.dataset.limit=q===0?'1':'0';
+    input.type='number';input.min='0';input.max=String(p.orderQty);input.step='1';input.inputMode='numeric';input.value=String(q);input.setAttribute('aria-label',p.name+' 피킹수량');
+    plus.type='button';plus.setAttribute('aria-label',p.name+' 피킹수량 1개 증가');plus.dataset.limit=q>=p.orderQty?'1':'0';
+    minus.addEventListener('click',()=>change(p.barcode,count(p.barcode)-1));
+    plus.addEventListener('click',()=>change(p.barcode,count(p.barcode)+1));
+    input.addEventListener('change',()=>{if(input.value.trim()===''){input.value=String(count(p.barcode));return;}change(p.barcode,Number(input.value));});
+    ctl.append(minus,input,plus);right.append(ctl);row.append(left,right);list.append(row);
+  }
+  if(!catalog.size)list.append(node('div','empty','연결된 상품이 없습니다.'));
+  sync();
+}
+function change(code,q,fromScan=false){
+  if(blocked()||(!fromScan&&scanning))return false;
+  const p=catalog.get(code);
+  if(!p){message('선택한 거래처의 주문상품이 아닙니다. 피킹수량에 포함하지 않았습니다.','error');return false;}
+  if(!Number.isSafeInteger(q)||q<0||q>p.orderQty){message('주문수량을 초과하거나 잘못된 수량입니다.','error');render();return false;}
+  if(q)counts.set(code,q);else counts.delete(code);
+  if(!fromScan)message(p.name+' · 피킹 '+num(q)+' / 주문 '+num(p.orderQty),'success');
+  render();return true;
+}
+function stopScan(){
+  scanning=false;scanRun++;clearTimeout(scanTimer);scanTimer=null;sync();
+}
+function stopCamera(){
+  cameraRun++;cameraStarting=false;stopScan();cameraReady=false;
+  if(stream){stream.getTracks().forEach(t=>{try{t.stop();}catch(e){}});stream=null;}
+  track=null;reader=null;nativeDetector=null;capabilities={};torchOn=false;video.srcObject=null;
+  $('guide').hidden=true;$('cameraPlaceholder').hidden=false;sync();
+}
+async function listCameras(activeTrack){
+  try{
+    const devices=await navigator.mediaDevices.enumerateDevices(),used=chosenCamera||activeTrack.getSettings().deviceId||'';
+    const opts=[node('option','','후면 카메라 (자동)')];opts[0].value='';
+    devices.filter(d=>d.kind==='videoinput'&&d.deviceId).forEach((d,i)=>{const o=node('option','',d.label||('카메라 '+(i+1)));o.value=d.deviceId;opts.push(o);});
+    if(track!==activeTrack)return;
+    $('camera').replaceChildren(...opts);$('camera').value=opts.some(o=>o.value===used)?used:'';
+  }catch(e){}
+}
+async function startCamera(){
+  if(blocked()||cameraStarting)return;
+  if(!navigator.mediaDevices?.getUserMedia){message('카메라 API를 사용할 수 없습니다. 스마트폰 Chrome 또는 Safari에서 열어주세요.','error');return;}
+  stopCamera();const run=++cameraRun;cameraStarting=true;sync();message('카메라 연결 중...');
+  try{
+    const constraints={audio:false,video:{width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}};
+    if(chosenCamera)constraints.video.deviceId={exact:chosenCamera};else constraints.video.facingMode={ideal:'environment'};
+    let newStream;
+    try{newStream=await navigator.mediaDevices.getUserMedia(constraints);}
+    catch(e){if(!chosenCamera||!['OverconstrainedError','NotFoundError'].includes(e.name))throw e;if(run!==cameraRun||blocked())return;chosenCamera='';delete constraints.video.deviceId;constraints.video.facingMode={ideal:'environment'};newStream=await navigator.mediaDevices.getUserMedia(constraints);}
+    if(run!==cameraRun||blocked()){newStream.getTracks().forEach(t=>t.stop());return;}
+    stream=newStream;video.srcObject=stream;await video.play();
+    if(run!==cameraRun||blocked()){newStream.getTracks().forEach(t=>t.stop());return;}
+    track=stream.getVideoTracks()[0];if(!track)throw Error('카메라 영상 없음');
+    const activeTrack=track;capabilities=track.getCapabilities?track.getCapabilities():{};
+    track.addEventListener('ended',()=>{if(track===activeTrack){stopCamera();message('카메라 연결이 종료되었습니다. 다시 시작해주세요.','error');}});
+    if(capabilities.focusMode&&capabilities.focusMode.includes('continuous'))try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(e){}
+    if(run!==cameraRun||blocked())return;
+    if(typeof ZXing!=='undefined'){
+      const hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.CODE_128]);hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+      reader=new ZXing.MultiFormatReader();reader.setHints(hints);
+    }
+    try{if('BarcodeDetector'in window&&(await BarcodeDetector.getSupportedFormats()).includes('code_128'))nativeDetector=new BarcodeDetector({formats:['code_128']});}catch(e){}
+    if(run!==cameraRun||blocked())return;
+    if(!reader&&!nativeDetector)throw Error('바코드 인식 라이브러리를 불러오지 못했습니다.');
+    cameraStarting=false;cameraReady=true;$('guide').hidden=false;$('cameraPlaceholder').hidden=true;sync();message('카메라 준비 완료 · 스캔 버튼을 눌러주세요.');
+    listCameras(activeTrack);
+  }catch(e){if(run!==cameraRun)return;stopCamera();message('카메라 연결 실패: '+(e.name||'')+' '+(e.message||e)+'\n브라우저에서 카메라 권한을 확인해주세요.','error');}
+}
+function prepareAudio(){
+  try{const A=window.AudioContext||window.webkitAudioContext;if(!audio&&A)audio=new A();if(audio&&audio.state==='suspended')audio.resume().catch(()=>{});}catch(e){}
+}
+function feedback(ok){
+  try{if(navigator.vibrate)navigator.vibrate(ok?45:[60,40,60]);}catch(e){}
+  try{if(audio&&audio.state==='running'){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=ok?880:280;g.gain.value=.055;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.085);}}catch(e){}
+}
+function activeScan(run,cam){return scanning&&scanRun===run&&cameraRun===cam&&cameraReady&&!blocked();}
+function finishScan(code,run,cam){
+  if(!activeScan(run,cam))return;
+  stopScan();code=String(code||'').trim();const p=catalog.get(code);
+  if(!p){message('선택한 거래처의 주문상품이 아닙니다. 수량은 반영하지 않았습니다.','error');feedback(false);return;}
+  if(count(code)>=p.orderQty){message(p.name+' · 주문수량 '+num(p.orderQty)+'에 도달했습니다. 추가 스캔 차단.','error');feedback(false);return;}
+  if(change(code,count(code)+1,true)){message(p.name+' / '+(p.color||'')+' / '+(p.size||'')+' · 피킹 '+num(count(code))+' / 주문 '+num(p.orderQty),'success');feedback(true);}
+}
+async function frame(run,cam){
+  if(!activeScan(run,cam))return;
+  if(Date.now()-scanStarted>12000){stopScan();message('바코드를 찾지 못했습니다. 바코드를 가이드 안에 가로로 맞추고 다시 스캔해주세요.','error');return;}
+  try{
+    const w=video.videoWidth,h=video.videoHeight;
+    if(w>0&&h>0&&video.readyState>=2){
+      // 기존 Code128 인식 흐름: 중앙 영역 우선, 밝기/대비 보정, 80ms 간격.
+      const wide=frameCount%4===3,cw=Math.floor(w*(wide?.98:.92)),ch=Math.floor(h*(wide?.88:.40));
+      const scale=Math.min(1,1200/cw);canvas.width=Math.max(1,Math.floor(cw*scale));canvas.height=Math.max(1,Math.floor(ch*scale));
+      ctx.drawImage(video,Math.floor((w-cw)/2),Math.floor((h-ch)/2),cw,ch,0,0,canvas.width,canvas.height);
+      if(nativeDetector){
+        try{const results=await nativeDetector.detect(canvas);if(!activeScan(run,cam))return;if(results.length===1){finishScan(results[0].rawValue,run,cam);return;}if(results.length>1){stopScan();message('바코드 하나만 가이드에 맞춰주세요.','error');return;}}catch(e){if(!activeScan(run,cam))return;nativeDetector=null;}
+      }
+      if(!activeScan(run,cam))return;
+      if(reader){
+        const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data,gray=new Uint8ClampedArray(canvas.width*canvas.height);
+        const mode=frameCount%4;
+        for(let i=0,j=0;i<rgba.length;i+=4,j++){
+          let v=rgba[i]*.299+rgba[i+1]*.587+rgba[i+2]*.114;
+          if(mode===1)v=(v-128)*1.6+128;else if(mode===2)v=v<128?0:255;else if(mode===3)v=(v-128)*1.3+145;
+          gray[j]=Math.max(0,Math.min(255,v));
+        }
+        const bitmap=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(gray,canvas.width,canvas.height)));
+        let result=null;try{result=reader.decodeWithState(bitmap);}catch(e){if(!['NotFoundException','ChecksumException','FormatException'].includes(e.name)&&![ZXing.NotFoundException,ZXing.ChecksumException,ZXing.FormatException].some(C=>typeof C==='function'&&e instanceof C))throw e;}finally{reader.reset();}
+        if(result){finishScan(result.getText(),run,cam);return;}
+      }
+      frameCount++;
+    }
+  }catch(e){if(!activeScan(run,cam))return;stopScan();message('바코드 처리 오류: '+(e.message||e),'error');return;}
+  if(activeScan(run,cam))scanTimer=setTimeout(()=>frame(run,cam),80);
+}
+$('scan').addEventListener('click',()=>{
+  if(blocked()||cameraStarting)return;prepareAudio();
+  if(!cameraReady){startCamera();return;}
+  if(scanning){stopScan();message('스캔 취소 · 다시 눌러 스캔하세요.');return;}
+  scanning=true;scanStarted=Date.now();frameCount=0;const r=++scanRun;sync();message('바코드를 가이드 안에 가로로 맞춰주세요.');frame(r,cameraRun);
+});
+$('camera').addEventListener('change',()=>{if(blocked()||scanning)return;chosenCamera=$('camera').value;startCamera();});
+$('focus').addEventListener('click',async()=>{
+  if(blocked()||!track||scanning)return;const t=track;
+  try{if(capabilities.focusMode?.includes('single-shot'))await t.applyConstraints({advanced:[{focusMode:'single-shot'}]});else if(capabilities.focusMode?.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]});else{message('이 카메라에서는 수동 초점 재설정을 지원하지 않습니다.');return;}if(track===t)message('초점 재설정 완료.');}catch(e){message('초점 재설정이 지원되지 않습니다.','error');}
+});
+$('torch').addEventListener('click',async()=>{
+  if(blocked()||!track||!capabilities.torch||scanning)return;const t=track;
+  try{await t.applyConstraints({advanced:[{torch:!torchOn}]});if(track===t){torchOn=!torchOn;sync();}}catch(e){message('손전등을 제어할 수 없습니다.','error');}
+});
+$('clear').addEventListener('click',()=>{if(blocked()||scanning||!window.confirm('현재 스캔결과를 모두 0개로 초기화할까요?'))return;counts.clear();render();message('스캔결과를 초기화했습니다.');});
+$('submit').addEventListener('click',()=>{
+  if(blocked()||!dirty()||scanning)return;
+  if(!window.confirm('피킹 '+num(pickedCount())+'를 출고관리 화면에 반영할까요?\n실제 재고 또는 서버 데이터는 변경되지 않습니다.'))return;
+  stopCamera();awaiting=true;sync();message('스캔결과 전달 중...');
+  const items=Array.from(counts,([barcode,qty])=>({barcode,qty})).filter(x=>x.qty>0);
+  if(!send('PICKING_RESULT',{items})){awaiting=false;sync();message('출고관리 화면 연결이 종료되었습니다. 결과를 전달하지 못했습니다.','error');return;}
+  clearTimeout(ackTimer);ackTimer=setTimeout(()=>{if(awaiting&&!closing){awaiting=false;sync();message('응답 확인 중입니다. 출고관리 화면을 확인해주세요. 아직 반영되지 않았다면 다시 등록하세요.','error');}},8000);
+});
+function closeScanner(){
+  if(closing)return;if((dirty()||awaiting)&&!window.confirm('아직 반영이 확인되지 않은 스캔결과를 버리고 닫을까요?'))return;
+  closing=true;stopCamera();send('PICKING_CANCEL');clearInterval(readyTimer);clearTimeout(ackTimer);window.close();
+}
+$('cancel').addEventListener('click',closeScanner);
+window.addEventListener('message',event=>{
+  if(!bridgeValid||event.source!==parentWindow||event.origin!==parentOrigin)return;
+  const d=event.data;if(!d||d.connection!==connection)return;
+  if(d.type==='PICKING_INIT'){
+    if(initialized){send('PICKING_ACK');return;}
+    if(!Array.isArray(d.products)||!d.products.length||typeof d.vendorName!=='string'||typeof d.orderDate!=='string')return;
+    const next=new Map(),nextCounts=new Map();
+    for(const p of d.products){
+      if(!p||typeof p.barcode!=='string'||!p.barcode||typeof p.name!=='string'||!p.name||next.has(p.barcode)||
+         !Number.isSafeInteger(p.orderQty)||p.orderQty<1||!Number.isSafeInteger(p.pickedQty)||p.pickedQty<0||p.pickedQty>p.orderQty)return;
+      next.set(p.barcode,{barcode:p.barcode,name:p.name,color:String(p.color||''),size:String(p.size||''),orderQty:p.orderQty});
+      if(p.pickedQty)nextCounts.set(p.barcode,p.pickedQty);
+    }
+    catalog=next;counts=nextCounts;initialized=true;baseline=currentSnapshot();$('context').textContent=d.vendorName+' · '+d.orderDate;render();message('주문상품 '+catalog.size+'종 연결 완료 · 카메라 시작을 눌러주세요.');send('PICKING_ACK');return;
+  }
+  if(d.type==='PICKING_ACCEPTED'&&initialized){
+    clearTimeout(ackTimer);awaiting=false;closing=true;baseline=currentSnapshot();stopCamera();message('스캔결과 전달 완료. 출고관리 화면에서 확인해주세요.','success');clearInterval(readyTimer);window.close();return;
+  }
+  if(d.type==='PICKING_REJECTED'&&initialized){clearTimeout(ackTimer);awaiting=false;sync();message(String(d.message||'결과 전달이 거절되었습니다.'),'error');}
+  if(d.type==='PICKING_CLOSE'){closing=true;stopCamera();clearInterval(readyTimer);clearTimeout(ackTimer);window.close();}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera();});
+window.addEventListener('pagehide',()=>{stopCamera();clearInterval(readyTimer);clearTimeout(ackTimer);});
+window.addEventListener('beforeunload',e=>{if(!closing&&(dirty()||awaiting)){e.preventDefault();e.returnValue='';}});
+if(bridgeValid){
+  send('PICKING_READY');
+  readyTimer=setInterval(()=>{
+    if(closing)return;
+    if(parentWindow.closed){connected=false;stopCamera();clearInterval(readyTimer);message('출고관리 화면 연결이 종료되었습니다.','error');sync();return;}
+    if(!initialized)send('PICKING_READY');
+  },1000);
+}else{connected=false;message('별다방 출고관리 TEST의 피킹 화면에서 열어주세요.','error');}
+sync();
+})();
+</script>
+</body>
+</html>
