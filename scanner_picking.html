@@ -67,8 +67,9 @@ const params=new URLSearchParams(location.search),connection=params.get('connect
 function validOrigin(origin){
   try{const u=new URL(origin);return u.protocol==='https:'&&u.origin===origin&&(u.hostname==='script.google.com'||u.hostname.endsWith('.googleusercontent.com'));}catch(e){return false;}
 }
+const protocol=params.get('v')==='1.2'?3:2;
 const bridgeValid=!!parentWindow&&validOrigin(parentOrigin)&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(connection);
-let catalog=new Map(),counts=new Map(),missedCatalog=new Map(),baseline='',initialized=false,connected=bridgeValid,closing=false,awaiting=false,readyTimer=null,ackTimer=null;
+let catalog=new Map(),counts=new Map(),missedCatalog=new Map(),currentVendorName='',baseline='',initialized=false,connected=bridgeValid,closing=false,awaiting=false,readyTimer=null,ackTimer=null;
 let stream=null,track=null,reader=null,nativeDetector=null,capabilities={},cameraReady=false,cameraStarting=false,cameraRun=0;
 let scanning=false,scanRun=0,scanTimer=null,scanStarted=0,frameCount=0,torchOn=false,audio=null,chosenCamera='';
 const video=$('video'),canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -90,12 +91,19 @@ function clearMissedNotice(){
 function showMissedNotice(code,outcome){
   const a=missedCatalog.get(code);
   if(!a){clearMissedNotice();return false;}
-  $('missedNoticeTitle').textContent='기존 미송 발생 '+num(a.missedQty);
+  $('missedNoticeTitle').textContent=(protocol===3?'전체 거래처 미송 발생 ':'기존 미송 발생 ')+num(a.missedQty);
   const product=[a.name,a.color,a.size].filter(Boolean).join(' / ');
   const detail=outcome==='accepted'?'이번 주문에 1개만 반영했습니다. 미송수량은 자동 합산하지 않습니다.':
     outcome==='limit'?'현재 주문수량에 도달하여 추가 반영하지 않았습니다.':
     '이번 주문에 없는 상품입니다. 피킹수량에 반영하지 않았습니다.';
-  $('missedNoticeText').textContent=product+'\n'+detail;
+  const lines=[product];
+  if(protocol===3){
+    lines.push('현재 거래처 · '+currentVendorName+' : '+num(a.currentVendorQty));
+    const others=a.vendors.filter(v=>!v.isCurrent);
+    if(others.length){lines.push('다른 거래처 미송');others.forEach(v=>lines.push('· '+v.vendorName+' : '+num(v.missedQty)));}
+  }
+  lines.push(detail);
+  $('missedNoticeText').textContent=lines.join('\n');
   $('missedNotice').hidden=false;return true;
 }
 function sync(){
@@ -295,7 +303,7 @@ window.addEventListener('message',event=>{
   if(!bridgeValid||event.source!==parentWindow||event.origin!==parentOrigin)return;
   const d=event.data;if(!d||d.connection!==connection)return;
   if(d.type==='PICKING_INIT'){
-    if(initialized){send('PICKING_ACK',{protocol:2});return;}
+    if(initialized){send('PICKING_ACK',{protocol});return;}
     if(!Array.isArray(d.products)||!d.products.length||typeof d.vendorName!=='string'||typeof d.orderDate!=='string')return;
     const next=new Map(),nextCounts=new Map();
     for(const p of d.products){
@@ -304,7 +312,8 @@ window.addEventListener('message',event=>{
       next.set(p.barcode,{barcode:p.barcode,name:p.name,color:String(p.color||''),size:String(p.size||''),orderQty:p.orderQty});
       if(p.pickedQty)nextCounts.set(p.barcode,p.pickedQty);
     }
-    // Old parent versions may omit missedAlerts; new parents require scanner protocol 2.
+    // v=1.2 negotiates protocol 3; previous deployed pages keep protocol 2.
+    if(protocol===3&&(d.protocol!==3||!Array.isArray(d.missedAlerts)))return;
     const alerts=new Map();
     if(d.missedAlerts!==undefined){
       if(!Array.isArray(d.missedAlerts))return;
@@ -312,13 +321,27 @@ window.addEventListener('message',event=>{
         if(!a||typeof a.barcode!=='string'||!a.barcode||alerts.has(a.barcode)||
           typeof a.name!=='string'||!a.name||typeof a.color!=='string'||typeof a.size!=='string'||
           !Number.isSafeInteger(a.missedQty)||a.missedQty<1)return;
-        alerts.set(a.barcode,{name:a.name,color:a.color,size:a.size,missedQty:a.missedQty});
+        let vendors=[],currentVendorQty=a.missedQty;
+        if(protocol===3){
+          if(!Number.isSafeInteger(a.currentVendorQty)||a.currentVendorQty<0||!Array.isArray(a.vendors)||!a.vendors.length)return;
+          const seen=new Set();let total=0,own=0,ownCount=0;
+          for(const v of a.vendors){
+            if(!v||typeof v.vendorId!=='string'||!v.vendorId||seen.has(v.vendorId)||
+              typeof v.vendorName!=='string'||!v.vendorName||!Number.isSafeInteger(v.missedQty)||v.missedQty<1||typeof v.isCurrent!=='boolean')return;
+            seen.add(v.vendorId);total+=v.missedQty;
+            if(v.isCurrent){own+=v.missedQty;ownCount++;}
+            vendors.push({vendorName:v.vendorName,missedQty:v.missedQty,isCurrent:v.isCurrent});
+          }
+          if(!Number.isSafeInteger(total)||total!==a.missedQty||own!==a.currentVendorQty||ownCount>1)return;
+          currentVendorQty=own;
+        }
+        alerts.set(a.barcode,{name:a.name,color:a.color,size:a.size,missedQty:a.missedQty,currentVendorQty,vendors});
       }
     }
-    catalog=next;counts=nextCounts;missedCatalog=alerts;clearMissedNotice();initialized=true;baseline=currentSnapshot();
+    catalog=next;counts=nextCounts;missedCatalog=alerts;currentVendorName=d.vendorName;clearMissedNotice();initialized=true;baseline=currentSnapshot();
     $('context').textContent=d.vendorName+' · '+d.orderDate;render();
     message('주문상품 '+catalog.size+'종 연결 완료'+(d.missedAlerts!==undefined?' · 미송 알림 '+missedCatalog.size+'종 연결':'')+' · 카메라 시작을 눌러주세요.');
-    send('PICKING_ACK',{protocol:2});return;
+    send('PICKING_ACK',{protocol});return;
   }
   if(d.type==='PICKING_ACCEPTED'&&initialized){
     clearTimeout(ackTimer);awaiting=false;closing=true;baseline=currentSnapshot();stopCamera();message('스캔결과 전달 완료. 출고관리 화면에서 확인해주세요.','success');clearInterval(readyTimer);window.close();return;
@@ -330,11 +353,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera(
 window.addEventListener('pagehide',()=>{stopCamera();clearInterval(readyTimer);clearTimeout(ackTimer);});
 window.addEventListener('beforeunload',e=>{if(!closing&&(dirty()||awaiting)){e.preventDefault();e.returnValue='';}});
 if(bridgeValid){
-  send('PICKING_READY',{protocol:2});
+  send('PICKING_READY',{protocol});
   readyTimer=setInterval(()=>{
     if(closing)return;
     if(parentWindow.closed){connected=false;stopCamera();clearInterval(readyTimer);message('출고관리 화면 연결이 종료되었습니다.','error');sync();return;}
-    if(!initialized)send('PICKING_READY',{protocol:2});
+    if(!initialized)send('PICKING_READY',{protocol});
   },1000);
 }else{connected=false;message('별다방 출고관리 TEST의 피킹 화면에서 열어주세요.','error');}
 sync();
